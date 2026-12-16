@@ -1,62 +1,98 @@
 ﻿@inherits LayoutComponentBase
 
+<div class="app-root @(_isDarkMode ? "dark-mode" : "light-mode") @(AppSettings.PureBlack ? "pure-black" : "") @GlassClass @(IsSidebar ? "nav-sidebar" : "nav-floating")"
+     style="@($"--accent-light: {AccentHex}; --accent-dark: {AdjustForDark(AccentHex)};")">
+
 <MudThemeProvider @ref="@_mudThemeProvider" @bind-IsDarkMode="@_isDarkMode" Theme="_customTheme" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<MudLayout Class="@(_isDarkMode ? "dark-mode" : "light-mode")">
-    <MudAppBar Class="px-2"
-               Elevation="25"
-               Gutters="false"
-               @onmousedown="MouseDown">
+<div class="app-frame">
 
-        <div class="d-flex align-end">
-            <MudImage Src="images/icon.png"
-                      Class="rounded-circle"
-                      Style="height:24px; width:24px;"></MudImage>
-            <MudText Typo="Typo.body2" Color="Color.Primary" Class="ml-1">@(Lang["Title"])</MudText>
+    <header class="app-titlebar" @onmousedown="MouseDown">
+        <div class="app-brand">
+            <img class="brand-logo logo-show-light" src="images/icon-light.png" alt="" draggable="false" />
+            <img class="brand-logo logo-show-dark" src="images/icon-dark.png" alt="" draggable="false" />
+            <span class="brand-name">@(Lang["Title"])</span>
         </div>
 
-        <MudSpacer />
-
-        <div class="d-flex align-end"
+        <div class="titlebar-actions"
              @onmouseup:stopPropagation="true"
              @onmousedown:stopPropagation="true">
             <TitleBar />
         </div>
-    </MudAppBar>
+    </header>
 
-    <MudDrawer Elevation="2" Open="true" ClipMode="DrawerClipMode.Always" Variant="DrawerVariant.Persistent">
-        <MudNavMenu>
-            <MudNavLink Href="/lock-settings" Icon="@Icons.Material.Filled.Lock">@(Lang["LockOptions"])</MudNavLink>
-            <MudNavLink Href="/unlock-settings" Icon="@Icons.Material.Filled.VpnKey">@(Lang["UnlockOptions"])</MudNavLink>
-            <MudNavLink Href="/general-settings" Icon="@Icons.Material.Filled.Settings">@(Lang["GeneralSettings"])</MudNavLink>
-            <MudNavLink Href="/about" Icon="@Icons.Material.Filled.Info">@(Lang["About"])</MudNavLink>
-        </MudNavMenu>
-    </MudDrawer>
+    <div class="app-body">
+        @if (IsSidebar)
+        {
+            <aside class="app-sidebar glass-panel">
+                <div class="sidebar-caption">@(Lang["Title"])</div>
+                <NavLink draggable="false" class="nav-item" ActiveClass="nav-active" Match="NavLinkMatch.All" href="/lock-settings">
+                    <MudIcon Icon="@Icons.Material.Rounded.Lock" Size="Size.Small" />
+                    <span>@(Lang["LockOptions"])</span>
+                </NavLink>
+                <NavLink draggable="false" class="nav-item" ActiveClass="nav-active" Match="NavLinkMatch.All" href="/unlock-settings">
+                    <MudIcon Icon="@Icons.Material.Rounded.VpnKey" Size="Size.Small" />
+                    <span>@(Lang["UnlockOptions"])</span>
+                </NavLink>
+                <NavLink draggable="false" class="nav-item" ActiveClass="nav-active" Match="NavLinkMatch.All" href="/general-settings">
+                    <MudIcon Icon="@Icons.Material.Rounded.Tune" Size="Size.Small" />
+                    <span>@(Lang["GeneralSettings"])</span>
+                </NavLink>
+                <NavLink draggable="false" class="nav-item" ActiveClass="nav-active" Match="NavLinkMatch.All" href="/about">
+                    <MudIcon Icon="@Icons.Material.Rounded.Info" Size="Size.Small" />
+                    <span>@(Lang["About"])</span>
+                </NavLink>
+            </aside>
+        }
 
-    <MudMainContent Style="height: 100vh;">
-        <MudPaper Class="py-4 px-3 overflow-auto"
-                  Style="height: 100%; background: transparent; border: none; box-shadow: none;">
-            @if (string.IsNullOrWhiteSpace(AppSettings.LockHotkeyString))
-            {
-                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
-                    <ChildContent>
-                        <div class="d-flex align-center flex-wrap" style="gap:12px;">
-                            <span>@(Lang["HotkeyMissingBanner"])</span>
-                            <MudButton Size="Size.Small"
-                                       Variant="Variant.Outlined"
-                                       Color="Color.Warning"
-                                       StartIcon="@Icons.Material.Filled.Keyboard"
-                                       OnClick="ShowHotkeyGuideAsync">
-                                @(Lang["SetNow"])
-                            </MudButton>
-                        </div>
-                    </ChildContent>
-                </MudAlert>
-            }
-            @Body
-        </MudPaper>
-    </MudMainContent>
-</MudLayout>
+        <main class="app-main">
+            <div class="app-content">
+                @if (!AppSettings.HasAnyLockHotkey)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
+                        <ChildContent>
+                            <div class="d-flex align-center flex-wrap" style="gap:12px;">
+                                <span>@(Lang["HotkeyMissingBanner"])</span>
+                                <MudButton Size="Size.Small"
+                                           Variant="Variant.Outlined"
+                                           Color="Color.Warning"
+                                           StartIcon="@Icons.Material.Filled.Keyboard"
+                                           OnClick="ShowHotkeyGuideAsync">
+                                    @(Lang["SetNow"])
+                                </MudButton>
+                            </div>
+                        </ChildContent>
+                    </MudAlert>
+                }
+                @Body
+            </div>
+        </main>
+    </div>
+
+    @if (!IsSidebar)
+    {
+        <nav class="app-dock glass-panel">
+            <span class="dock-indicator"></span>
+            <NavLink draggable="false" class="nav-item" ActiveClass="nav-active" Match="NavLinkMatch.All" href="/lock-settings">
+                <MudIcon Icon="@Icons.Material.Rounded.Lock" Size="Size.Small" />
+                <span>@(Lang["LockOptions"])</span>
+            </NavLink>
+            <NavLink draggable="false" class="nav-item" ActiveClass="nav-active" Match="NavLinkMatch.All" href="/unlock-settings">
+                <MudIcon Icon="@Icons.Material.Rounded.VpnKey" Size="Size.Small" />
+                <span>@(Lang["UnlockOptions"])</span>
+            </NavLink>
+            <NavLink draggable="false" class="nav-item" ActiveClass="nav-active" Match="NavLinkMatch.All" href="/general-settings">
+                <MudIcon Icon="@Icons.Material.Rounded.Tune" Size="Size.Small" />
+                <span>@(Lang["GeneralSettings"])</span>
+            </NavLink>
+            <NavLink draggable="false" class="nav-item" ActiveClass="nav-active" Match="NavLinkMatch.All" href="/about">
+                <MudIcon Icon="@Icons.Material.Rounded.Info" Size="Size.Small" />
+                <span>@(Lang["About"])</span>
+            </NavLink>
+        </nav>
+    }
+</div>
+</div>

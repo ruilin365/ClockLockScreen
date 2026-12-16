@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -716,5 +716,146 @@
   </data>
   <data name="BlurLiveScaleRemark" xml:space="preserve">
 	  <value>相对屏幕原分辨率的百分比：100% 就是原分辨率（最清晰、最费 CPU），默认 50%。降得太低（40% 以下）时边缘会出现彩色镶边，因为缩放时高频细节走样了。实测 1920×1080 下 50% 每帧约 50ms，100% 约 160ms。</value>
+  </data>
+  <data name="PresetSection" xml:space="preserve">
+	  <value>锁屏画面预设</value>
+  </data>
+  <data name="PresetSectionRemark" xml:space="preserve">
+	  <value>在「显示与交互」里每改一处外观，都会自动覆盖保存到「编辑中」预设并把它设为首选，改完直接按跟随首选的快捷键（或等无操作自动锁定）就能试到当前效果。也可以把当前外观另存成固定预设，让不同快捷键套用不同样子。</value>
+  </data>
+  <data name="PresetSaveCurrent" xml:space="preserve">
+	  <value>保存当前为预设</value>
+  </data>
+  <data name="PresetNameTitle" xml:space="preserve">
+	  <value>给这个预设起个名字</value>
+  </data>
+  <data name="PresetNameLabel" xml:space="preserve">
+	  <value>预设名称</value>
+  </data>
+  <data name="PresetNameHint" xml:space="preserve">
+	  <value>留空则按「自定义1、自定义2…」自动命名；名字和已有预设相同时会覆盖它</value>
+  </data>
+  <data name="PresetSaved" xml:space="preserve">
+	  <value>已保存为预设</value>
+  </data>
+  <data name="PresetOverwritten" xml:space="preserve">
+	  <value>已覆盖同名预设</value>
+  </data>
+  <data name="PresetDeleted" xml:space="preserve">
+	  <value>已删除预设</value>
+  </data>
+  <data name="PresetPreferredTag" xml:space="preserve">
+	  <value>首选</value>
+  </data>
+  <data name="PresetSetPreferred" xml:space="preserve">
+	  <value>设为首选</value>
+  </data>
+  <data name="PresetPreferredDone" xml:space="preserve">
+	  <value>已设为首选</value>
+  </data>
+  <data name="PresetEmpty" xml:space="preserve">
+	  <value>还没有预设</value>
+  </data>
+  <data name="PresetFollowPreferred" xml:space="preserve">
+	  <value>跟随首选</value>
+  </data>
+  <data name="PresetCustomPrefix" xml:space="preserve">
+	  <value>自定义</value>
+  </data>
+  <data name="PresetBuiltinBlurClock" xml:space="preserve">
+	  <value>模糊时钟</value>
+  </data>
+  <data name="PresetBuiltinTransparent" xml:space="preserve">
+	  <value>透明</value>
+  </data>
+  <data name="LockHotkeyGroupsRemark" xml:space="preserve">
+	  <value>每一行一组：按这组快捷键锁屏时，套用右边选的预设外观。选「跟随首选」则用「显示与交互」里设为首选的那套。</value>
+  </data>
+  <data name="LockHotkeyAdd" xml:space="preserve">
+	  <value>添加一组快捷键</value>
+  </data>
+  <data name="HotkeyDuplicateInGroup" xml:space="preserve">
+	  <value>这个快捷键已经被其他组占用</value>
+  </data>
+  <data name="LockHotkeyNotSet" xml:space="preserve">
+    <value>点击设置快捷键</value>
+  </data>
+  <data name="LockHotkeyRemoveConfirm" xml:space="preserve">
+    <value>确定删除快捷键「{0}」这一组吗？删除后按这个快捷键不会再锁屏。</value>
+  </data>
+  <data name="PresetBuiltinEditing" xml:space="preserve">
+    <value>编辑中</value>
+  </data>
+  <data name="PresetEditingAutoTag" xml:space="preserve">
+    <value>自动保存</value>
+  </data>
+  <data name="Lock_Group_Effects" xml:space="preserve">
+    <value>效果</value>
+  </data>
+  <data name="AppearanceOptions" xml:space="preserve">
+    <value>外观与主题</value>
+  </data>
+  <data name="Appearance_Group_Theme" xml:space="preserve">
+    <value>主题</value>
+  </data>
+  <data name="ThemeMode" xml:space="preserve">
+    <value>主题模式</value>
+  </data>
+  <data name="AccentColor" xml:space="preserve">
+    <value>主色调</value>
+  </data>
+  <data name="AccentCustom" xml:space="preserve">
+    <value>自定义</value>
+  </data>
+  <data name="PureBlack" xml:space="preserve">
+    <value>纯黑模式</value>
+  </data>
+  <data name="Appearance_Group_Effects" xml:space="preserve">
+    <value>界面效果</value>
+  </data>
+  <data name="LiquidGlass" xml:space="preserve">
+    <value>液态玻璃</value>
+  </data>
+  <data name="LiquidGlassNone" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="LiquidGlassStandard" xml:space="preserve">
+    <value>标准</value>
+  </data>
+  <data name="LiquidGlassUltra" xml:space="preserve">
+    <value>极致</value>
+  </data>
+  <data name="LiquidGlassRemark" xml:space="preserve">
+    <value>控制卡片、导航栏与标题栏的玻璃通透度。「极致」有更强的磨砂、边缘高光和流动光泽；如果觉得卡或太花，可以改成「标准」或「关闭」。</value>
+  </data>
+  <data name="Appearance_Group_Navigation" xml:space="preserve">
+    <value>导航</value>
+  </data>
+  <data name="NavStyle" xml:space="preserve">
+    <value>导航栏样式</value>
+  </data>
+  <data name="NavStyleFloating" xml:space="preserve">
+    <value>悬浮底栏</value>
+  </data>
+  <data name="NavStyleSidebar" xml:space="preserve">
+    <value>侧边栏</value>
+  </data>
+  <data name="NavStyleRemark" xml:space="preserve">
+    <value>悬浮底栏停在窗口底部居中；侧边栏固定在左侧。可随时切换，不受窗口宽度限制。</value>
+  </data>
+  <data name="HotkeyGuideAppearance" xml:space="preserve">
+    <value>锁屏外观</value>
+  </data>
+  <data name="HotkeyGuideAppearanceTip" xml:space="preserve">
+    <value>可以直接选一个保存好的预设，或者选「自定义」自己开关模糊、遮罩、时钟。随时能在「锁定设置」里改。</value>
+  </data>
+  <data name="HotkeyGuideCustom" xml:space="preserve">
+    <value>自定义</value>
+  </data>
+  <data name="DisableTaskManagerConfirmTitle" xml:space="preserve">
+    <value>开启前请确认</value>
+  </data>
+  <data name="DisableTaskManagerConfirmBody" xml:space="preserve">
+    <value>开启后，锁定时会修改 Windows 注册表策略来屏蔽任务管理器，部分杀毒软件（安全软件）可能把它当作恶意改动拦截或报警。确定要开启吗？</value>
   </data>
 </root>

@@ -90,10 +90,27 @@ public class AppSettings
     public string Password { get; set; } = "";
 
     /// <summary>
-    /// 锁屏快捷键
+    /// 锁屏快捷键（兼容旧配置：指向第一组）。真正的数据在 LockHotkeys 列表里
     /// </summary>
     [JsonPropertyName("ShortcutKeyForLock")]
-    public string LockHotkeyString { get; set; } = "";
+    public string LockHotkeyString
+    {
+        get => LockHotkeys.FirstOrDefault()?.HotkeyString ?? "";
+        set
+        {
+            var value2 = value ?? "";
+            if (value2.IsEmpty() && LockHotkeys.Count == 0)
+            {
+                return;
+            }
+
+            if (LockHotkeys.Count == 0)
+            {
+                LockHotkeys.Add(new LockHotkeyBinding());
+            }
+            LockHotkeys[0].HotkeyString = value2;
+        }
+    }
 
     /// <summary>
     /// 锁屏快捷键(映射到按键名称，用于主界面显示)
@@ -102,10 +119,141 @@ public class AppSettings
     public string LockHotkeyDisplay => _hotkeyTools?.StringKeyToDisplay(LockHotkeyString) ?? "";
 
     /// <summary>
-    /// 锁屏快捷键
+    /// 锁屏快捷键（第一组，兼容旧调用）
     /// </summary>
     [JsonIgnore]
     public Hotkey? LockHotkey => _hotkeyTools?.StringKeyToHotkey(LockHotkeyString);
+
+    /// <summary>
+    /// 多组锁屏快捷键：每组 = 快捷键 + 对应预设
+    /// </summary>
+    public List<LockHotkeyBinding> LockHotkeys { get; set; } = [];
+
+    /// <summary>
+    /// 锁屏画面预设列表（出厂自带「模糊时钟」「透明」两套）
+    /// </summary>
+    public List<LockPreset> LockPresets { get; set; } = Models.LockPresets.CreateBuiltins();
+
+    /// <summary>
+    /// 首选预设 Id。无操作自动锁定、启动锁定这些"没有指定快捷键"的场合用它；
+    /// 默认为「编辑中」，在「显示与交互」里一改外观就会自动覆盖保存到这一套并设为首选。
+    /// </summary>
+    public string PreferredPresetId { get; set; } = Models.LockPresets.EditingId;
+
+    /// <summary>
+    /// 有没有任何一组锁屏快捷键
+    /// </summary>
+    [JsonIgnore]
+    public bool HasAnyLockHotkey => LockHotkeys.Any(x => x.HotkeyString.IsNotEmpty());
+
+    /// <summary>
+    /// 所有有效锁屏热键（解析后）
+    /// </summary>
+    [JsonIgnore]
+    public List<Hotkey> ParsedLockHotkeys => LockHotkeys
+        .Select(x => _hotkeyTools?.StringKeyToHotkey(x.HotkeyString))
+        .Where(x => x != null)
+        .Select(x => x!)
+        .ToList();
+
+    /// <summary>
+    /// 把字符串快捷键解析成 Hotkey（给注册辅助用）
+    /// </summary>
+    public Hotkey? HotkeyFromString(string shortcutKey) => _hotkeyTools?.StringKeyToHotkey(shortcutKey);
+
+    /// <summary>
+    /// 按 id 找对应的快捷键绑定（HotkeyHook 回调里用）
+    /// </summary>
+    public LockHotkeyBinding? FindBindingByHotkeyId(int hotkeyId)
+    {
+        if (hotkeyId == (int)HotkeyType.Lock)
+        {
+            // 旧 id 兜底：等同于第一组
+            return LockHotkeys.FirstOrDefault();
+        }
+
+        if (!Models.LockHotkeys.IsLockId(hotkeyId))
+        {
+            return null;
+        }
+
+        var index = Models.LockHotkeys.IndexOf(hotkeyId);
+        return index >= 0 && index < LockHotkeys.Count ? LockHotkeys[index] : null;
+    }
+
+    /// <summary>
+    /// 解析本次锁定该用哪套预设：显式指定的 &gt; 首选 &gt; null（用当前外观）
+    /// </summary>
+    public LockPreset? ResolveLockPreset(string? presetId)
+    {
+        if (presetId.IsNotEmpty())
+        {
+            return LockPresets.FirstOrDefault(x => x.Id == presetId);
+        }
+
+        if (PreferredPresetId.IsNotEmpty())
+        {
+            return LockPresets.FirstOrDefault(x => x.Id == PreferredPresetId);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 把当前外观覆盖保存到「编辑中」预设，并把它设为首选。
+    /// 「显示与交互」里任何外观改动都走这里：改完直接按跟随首选的快捷键（或等自动锁定）就能试到当前效果。
+    /// </summary>
+    public void SaveEditingPreset()
+    {
+        var preset = LockPresets.FirstOrDefault(x => x.Id == Models.LockPresets.EditingId);
+        if (preset == null)
+        {
+            preset = new LockPreset { Id = Models.LockPresets.EditingId, Name = "编辑中" };
+            LockPresets.Add(preset);
+        }
+        preset.Appearance = CaptureAppearance();
+        PreferredPresetId = Models.LockPresets.EditingId;
+    }
+
+    /// <summary>
+    /// 把当前外观拷贝成一份快照
+    /// </summary>
+    public LockAppearance CaptureAppearance()
+    {
+        var result = new LockAppearance();
+        var sourceType = typeof(AppSettings);
+        var targetType = typeof(LockAppearance);
+        foreach (var name in AppearancePropertyNames)
+        {
+            var source = sourceType.GetProperty(name);
+            var target = targetType.GetProperty(name);
+            if (source == null || target == null || !target.CanWrite)
+            {
+                continue;
+            }
+            target.SetValue(result, source.GetValue(this));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// 把一份外观快照套到当前设置上
+    /// </summary>
+    public void ApplyAppearance(LockAppearance appearance)
+    {
+        var sourceType = typeof(LockAppearance);
+        var targetType = typeof(AppSettings);
+        foreach (var name in AppearancePropertyNames)
+        {
+            var source = sourceType.GetProperty(name);
+            var target = targetType.GetProperty(name);
+            if (source == null || target == null || !target.CanWrite)
+            {
+                continue;
+            }
+            target.SetValue(this, source.GetValue(appearance));
+        }
+    }
 
     /// <summary>
     /// 解锁时使用锁屏快捷键
@@ -263,7 +411,7 @@ public class AppSettings
     /// 锁定时屏蔽任务管理器。
     /// 走的是注册表策略 DisableTaskMgr，部分杀软会当恶意行为拦截。
     /// </summary>
-    public bool LockDisableTaskManager { get; set; } = true;
+    public bool LockDisableTaskManager { get; set; }
 
     /// <summary>
     /// 是否已经提示过「设置锁屏快捷键」。
@@ -355,27 +503,74 @@ public class AppSettings
     /// <summary>
     /// 锁屏状态提示（呼吸灯/圆点）的起始颜色，两个颜色相同时为单色
     /// </summary>
-    public string BreathingColor1 { get; set; } = "#776121";
+    public string BreathingColor1 { get; set; } = "#2600FF";
 
     /// <summary>
     /// 锁屏状态提示（呼吸灯/圆点）的结束颜色
     /// </summary>
-    public string BreathingColor2 { get; set; } = "#043365";
+    public string BreathingColor2 { get; set; } = "#FF0000";
 
     /// <summary>
     /// 状态提示当前选中的预设方案 Id，空表示自定义
     /// </summary>
-    public string BreathingPreset { get; set; } = "ind-drywet";
+    public string BreathingPreset { get; set; } = "ind-analog";
 
     /// <summary>
     /// 状态提示（顶部光条）渐变是否流动
     /// </summary>
-    public bool BreathingAnimated { get; set; }
+    public bool BreathingAnimated { get; set; } = true;
 
     /// <summary>
     /// 状态提示流动速度百分比
     /// </summary>
     public double BreathingSpeed { get; set; } = 100;
+
+    /// <summary>
+    /// 是否已经把默认外观迁移到「类似色 + 动态渐变」。
+    /// 老配置里没有这个字段，读出来是 false，正好用来做一次性迁移。
+    /// </summary>
+    public bool AnalogDefaultApplied { get; set; }
+
+    /// <summary>
+    /// 是否已经把默认全屏效果改回「纯黑单色」（只保留顶部呼吸条为类似色 + 动态渐变）。
+    /// </summary>
+    public bool SolidMaskDefaultApplied { get; set; }
+
+    /// <summary>
+    /// 界面主色调（十六进制），用于按钮、开关、选中态等
+    /// </summary>
+    public string AccentColor { get; set; } = "#0078D4";
+
+    /// <summary>
+    /// 液态玻璃效果档位，默认极致
+    /// </summary>
+    public LiquidGlassMode LiquidGlass { get; set; } = LiquidGlassMode.Ultra;
+
+    /// <summary>
+    /// 导航栏样式，默认悬浮底栏
+    /// </summary>
+    public NavigationBarStyle NavigationBarStyle { get; set; } = NavigationBarStyle.Floating;
+
+    /// <summary>
+    /// 纯黑模式（深色主题下使用纯黑背景）
+    /// </summary>
+    public bool PureBlack { get; set; } = false;
+
+    /// <summary>
+    /// 是否已经把界面默认值迁移到「液态玻璃极致档 + 悬浮底栏」。
+    /// 老配置里没有这个字段，读出来是 false，正好用来做一次性迁移。
+    /// </summary>
+    public bool UiDefaultsApplied { get; set; }
+
+    /// <summary>
+    /// 主窗口宽度（0 表示使用默认尺寸）
+    /// </summary>
+    public double WindowWidth { get; set; }
+
+    /// <summary>
+    /// 主窗口高度（0 表示使用默认尺寸）
+    /// </summary>
+    public double WindowHeight { get; set; }
 
     /// <summary>
     /// 是否已经把老配置迁移到「纯黑纯色背景」这套默认值。
@@ -392,7 +587,7 @@ public class AppSettings
     /// 「恢复默认」的作用范围：只碰锁屏画面的外观。
     /// 密码、快捷键、自动锁定、开机启动这些个人设置一律不动。
     /// </summary>
-    private static readonly string[] AppearanceProperties =
+    public static readonly string[] AppearancePropertyNames =
     [
         nameof(LockBlurEnabled), nameof(LockBlurMode), nameof(LockBlurStrength), nameof(LockBlurRefreshRate),
         nameof(LockBlurLiveScale),
@@ -415,7 +610,7 @@ public class AppSettings
     {
         var defaults = new AppSettings();
         var type = typeof(AppSettings);
-        foreach (var name in AppearanceProperties)
+        foreach (var name in AppearancePropertyNames)
         {
             var property = type.GetProperty(name);
             if (property is not { CanWrite: true })
@@ -431,4 +626,12 @@ public class AppSettings
     /// 老配置里没有这个字段，读出来是 false，正好用来做一次性迁移。
     /// </summary>
     public bool SplitLockLayersApplied { get; set; }
+
+    /// <summary>
+    /// 设置被当前页面以外的地方改动时触发（例如首次引导弹窗里设快捷键、选外观预设），
+    /// 让各页面（锁定设置等）刷新自己绑定的字段。
+    /// </summary>
+    public event Action? Changed;
+
+    public void NotifyChanged() => Changed?.Invoke();
 }

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -716,5 +716,146 @@
   </data>
   <data name="BlurLiveScaleRemark" xml:space="preserve">
 	  <value>Percentage of the screen's native resolution: 100% is native (sharpest, most CPU), 50% by default. Below ~40% coloured fringing shows up along edges, because scaling drops high-frequency detail. Measured at 1920x1080: about 50 ms per frame at 50%, about 160 ms at 100%.</value>
+  </data>
+  <data name="PresetSection" xml:space="preserve">
+	  <value>Lock screen presets</value>
+  </data>
+  <data name="PresetSectionRemark" xml:space="preserve">
+	  <value>Every change under Display &amp; interaction is automatically saved over the &quot;Editing&quot; preset and made preferred, so a hotkey set to follow the preferred preset (or idle auto-lock) uses what you are editing. You can also save the current look as a fixed preset so different hotkeys use different looks.</value>
+  </data>
+  <data name="PresetSaveCurrent" xml:space="preserve">
+	  <value>Save current as preset</value>
+  </data>
+  <data name="PresetNameTitle" xml:space="preserve">
+	  <value>Name this preset</value>
+  </data>
+  <data name="PresetNameLabel" xml:space="preserve">
+	  <value>Preset name</value>
+  </data>
+  <data name="PresetNameHint" xml:space="preserve">
+	  <value>Leave empty to auto-name Custom 1, Custom 2...; an existing name will be overwritten</value>
+  </data>
+  <data name="PresetSaved" xml:space="preserve">
+	  <value>Preset saved</value>
+  </data>
+  <data name="PresetOverwritten" xml:space="preserve">
+	  <value>Existing preset overwritten</value>
+  </data>
+  <data name="PresetDeleted" xml:space="preserve">
+	  <value>Preset deleted</value>
+  </data>
+  <data name="PresetPreferredTag" xml:space="preserve">
+	  <value>Preferred</value>
+  </data>
+  <data name="PresetSetPreferred" xml:space="preserve">
+	  <value>Make preferred</value>
+  </data>
+  <data name="PresetPreferredDone" xml:space="preserve">
+	  <value>Set as preferred</value>
+  </data>
+  <data name="PresetEmpty" xml:space="preserve">
+	  <value>No presets yet</value>
+  </data>
+  <data name="PresetFollowPreferred" xml:space="preserve">
+	  <value>Follow preferred</value>
+  </data>
+  <data name="PresetCustomPrefix" xml:space="preserve">
+	  <value>Custom </value>
+  </data>
+  <data name="PresetBuiltinBlurClock" xml:space="preserve">
+	  <value>Blur + clock</value>
+  </data>
+  <data name="PresetBuiltinTransparent" xml:space="preserve">
+	  <value>Transparent</value>
+  </data>
+  <data name="LockHotkeyGroupsRemark" xml:space="preserve">
+	  <value>One row per lock: pressing that hotkey applies the preset on the right. &quot;Follow preferred&quot; uses the one starred under Display &amp; interaction.</value>
+  </data>
+  <data name="LockHotkeyAdd" xml:space="preserve">
+	  <value>Add hotkey</value>
+  </data>
+  <data name="HotkeyDuplicateInGroup" xml:space="preserve">
+	  <value>That hotkey is already used by another row</value>
+  </data>
+  <data name="LockHotkeyNotSet" xml:space="preserve">
+    <value>Click to set</value>
+  </data>
+  <data name="LockHotkeyRemoveConfirm" xml:space="preserve">
+    <value>Remove the hotkey &quot;{0}&quot;? Pressing it will no longer lock the screen.</value>
+  </data>
+  <data name="PresetBuiltinEditing" xml:space="preserve">
+    <value>Editing</value>
+  </data>
+  <data name="PresetEditingAutoTag" xml:space="preserve">
+    <value>Auto-saved</value>
+  </data>
+  <data name="Lock_Group_Effects" xml:space="preserve">
+    <value>Effects</value>
+  </data>
+  <data name="AppearanceOptions" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="Appearance_Group_Theme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="ThemeMode" xml:space="preserve">
+    <value>Theme mode</value>
+  </data>
+  <data name="AccentColor" xml:space="preserve">
+    <value>Accent color</value>
+  </data>
+  <data name="AccentCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="PureBlack" xml:space="preserve">
+    <value>Pure black</value>
+  </data>
+  <data name="Appearance_Group_Effects" xml:space="preserve">
+    <value>Interface effects</value>
+  </data>
+  <data name="LiquidGlass" xml:space="preserve">
+    <value>Liquid glass</value>
+  </data>
+  <data name="LiquidGlassNone" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="LiquidGlassStandard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="LiquidGlassUltra" xml:space="preserve">
+    <value>Ultra</value>
+  </data>
+  <data name="LiquidGlassRemark" xml:space="preserve">
+    <value>Controls how glassy cards, the navigation bar and the title bar look. Ultra adds stronger blur, edge highlights and a moving sheen; pick Standard or Off if it feels too busy.</value>
+  </data>
+  <data name="Appearance_Group_Navigation" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="NavStyle" xml:space="preserve">
+    <value>Navigation bar style</value>
+  </data>
+  <data name="NavStyleFloating" xml:space="preserve">
+    <value>Floating bottom bar</value>
+  </data>
+  <data name="NavStyleSidebar" xml:space="preserve">
+    <value>Sidebar</value>
+  </data>
+  <data name="NavStyleRemark" xml:space="preserve">
+    <value>Floating keeps a pill-shaped bar centred at the bottom; Sidebar docks the navigation on the left. Switch any time — the window width never forces it.</value>
+  </data>
+  <data name="HotkeyGuideAppearance" xml:space="preserve">
+    <value>Lock screen look</value>
+  </data>
+  <data name="HotkeyGuideAppearanceTip" xml:space="preserve">
+    <value>Pick a saved preset, or choose Custom to toggle blur, mask and clock yourself. Everything can be changed later under Lock settings.</value>
+  </data>
+  <data name="HotkeyGuideCustom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="DisableTaskManagerConfirmTitle" xml:space="preserve">
+    <value>Please confirm</value>
+  </data>
+  <data name="DisableTaskManagerConfirmBody" xml:space="preserve">
+    <value>When enabled, locking will change a Windows registry policy to block Task Manager. Some antivirus software may block or flag this change as malicious. Enable it anyway?</value>
   </data>
 </root>

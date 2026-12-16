@@ -4,7 +4,10 @@
 
 <!-- 锁定行为 -->
 <MudPaper Class="pa-4 mb-4" Elevation="5">
+    <div class="group-head">
+    <MudIcon Icon="@Icons.Material.Rounded.Timer" Size="Size.Small" Class="group-icon" />
     <MudText Class="group-title">@(Lang["Lock_Group_Behavior"])</MudText>
+</div>
     <MudStack Spacing="4">
         <WinSwitch Value="@(AppSettings.LockOnStartup)"
            ValueChanged="@((bool v) => { AppSettings.LockOnStartup = v; SaveSettings(); })"
@@ -26,16 +29,65 @@
                              ValueChanged="AutoLockChanged" />
         </div>
 
-        <HotkeyInput Title="@(Lang["LockHotkey"])"
-                     Hotkey="@(AppSettings.LockHotkeyString)"
-                     OnHotkeySet="SetLockHotkey"
-                     OnHotkeyClear="ClearLockHotkey" />
+        <div>
+            <MudText Typo="Typo.subtitle2" Class="input-title">@(Lang["LockHotkey"])</MudText>
+            <MudText Typo="Typo.caption" Class="input-tip">@(Lang["LockHotkeyGroupsRemark"])</MudText>
+
+            @for (var i = 0; i < AppSettings.LockHotkeys.Count; i++)
+            {
+                var index = i;
+                var binding = AppSettings.LockHotkeys[index];
+                <div class="d-flex align-center mt-2" style="gap:10px; max-width:500px;">
+                    <HotkeyInput Inline="true"
+                                 Title="@($"#{index + 1}")"
+                                 Hotkey="@binding.HotkeyString"
+                                 ShowClear="false"
+                                 EmptyText="@(Lang["LockHotkeyNotSet"])"
+                                 OnHotkeySet="@(h => SetBindingHotkey(index, h))" />
+
+                    <MudSelect T="string"
+                               Dense="true"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Style="width:200px;"
+                               Value="@binding.PresetId"
+                               ValueChanged="@(v => ChangeBindingPreset(index, v))">
+                        <MudSelectItem Value="@("")">@(Lang["PresetFollowPreferred"])</MudSelectItem>
+                        @foreach (var preset in AppSettings.LockPresets)
+                        {
+                            <MudSelectItem Value="@preset.Id">@LockPresets.DisplayName(preset, Lang)</MudSelectItem>
+                        }
+                    </MudSelect>
+
+                    <MudTooltip Text="@(Lang["Delete"])">
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                       Size="Size.Small"
+                                       Color="Color.Default"
+                                       Style="margin-left:auto;"
+                                       OnClick="@(() => RemoveBindingAsync(index))" />
+                    </MudTooltip>
+                </div>
+            }
+
+            <div class="mt-2">
+                <MudButton Variant="Variant.Outlined"
+                           Size="Size.Small"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           Disabled="@(AppSettings.LockHotkeys.Count >= LockHotkeys.MaxGroups)"
+                           OnClick="AddBinding">
+                    @(Lang["LockHotkeyAdd"])
+                </MudButton>
+            </div>
+        </div>
     </MudStack>
 </MudPaper>
 
 <!-- Windows 集成 -->
 <MudPaper Class="pa-4 mb-4" Elevation="5">
+    <div class="group-head">
+    <MudIcon Icon="@Icons.Material.Rounded.DesktopWindows" Size="Size.Small" Class="group-icon" />
     <MudText Class="group-title">@(Lang["Lock_Group_WindowsIntegration"])</MudText>
+</div>
     <MudStack Spacing="4">
         <div>
             <WinSwitch Value="@(AppSettings.IsDisableWindowsLock)"
@@ -62,7 +114,7 @@
 
         <div>
             <WinSwitch Value="@AppSettings.LockDisableTaskManager"
-                       ValueChanged="@((bool v) => { AppSettings.LockDisableTaskManager = v; SaveSettings(); })"
+                       ValueChanged="DisableTaskManagerChanged"
                        Label="@(Lang["DisableTaskManager"])" />
             <MudText Typo="Typo.caption" Class="input-tip ml-7">
                 @(Lang["DisableTaskManagerRemark"])
@@ -101,7 +153,10 @@
 
 <!-- 显示与交互 -->
 <MudPaper Class="pa-4 mb-4" Elevation="5">
+    <div class="group-head">
+    <MudIcon Icon="@Icons.Material.Rounded.Tune" Size="Size.Small" Class="group-icon" />
     <MudText Class="group-title">@(Lang["Lock_Group_Display"])</MudText>
+</div>
     <MudStack Spacing="4">
         <div class="d-flex align-center" style="gap:10px;">
             <WinSwitch Value="@AppSettings.IsHideMouseCursor"
@@ -124,18 +179,84 @@
                 <MudText Typo="Typo.caption" Style="opacity:0.65;">@(Lang["ResetAppearanceRemark"])</MudText>
             </div>
 
+            <!-- 预设：保存当前外观、选首选 -->
             <div class="mt-3">
-                <WinSwitch Value="@_isPreviewing"
-                           ValueChanged="@((bool v) => TogglePreview(v))"
-                           Label="@(Lang["PreviewLock"])" />
-                <MudText Typo="Typo.caption" Class="input-tip mt-1">@(Lang["PreviewLockRemark"])</MudText>
+                <MudText Typo="Typo.subtitle2" Class="input-title">@(Lang["PresetSection"])</MudText>
+                <MudText Typo="Typo.caption" Class="input-tip">@(Lang["PresetSectionRemark"])</MudText>
+
+                <div class="mt-2">
+                    <MudButton Variant="Variant.Outlined"
+                               Size="Size.Small"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.BookmarkAdd"
+                               OnClick="SaveCurrentAsPreset">
+                        @(Lang["PresetSaveCurrent"])
+                    </MudButton>
+                </div>
+
+                @if (AppSettings.LockPresets.Count == 0)
+                {
+                    <MudText Typo="Typo.caption" Class="input-tip mt-2">@(Lang["PresetEmpty"])</MudText>
+                }
+
+                @foreach (var preset in AppSettings.LockPresets)
+                {
+                    var presetId = preset.Id;
+                    var isPreferred = AppSettings.PreferredPresetId == presetId;
+                    <div class="d-flex align-center flex-wrap mt-2" style="gap:8px;">
+                        <MudIcon Icon="@(isPreferred ? Icons.Material.Filled.Star : Icons.Material.Outlined.StarBorder)"
+                                 Color="@(isPreferred ? Color.Warning : Color.Default)"
+                                 Size="Size.Small" />
+                        <MudText Typo="Typo.body2" Style="min-width:96px;">@LockPresets.DisplayName(preset, Lang)</MudText>
+                        @if (isPreferred)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">@(Lang["PresetPreferredTag"])</MudChip>
+                        }
+                        else
+                        {
+                            <MudButton Size="Size.Small"
+                                       Variant="Variant.Text"
+                                       OnClick="@(() => SetPreferredPreset(presetId))">
+                                @(Lang["PresetSetPreferred"])
+                            </MudButton>
+                        }
+                        @if (presetId == LockPresets.EditingId)
+                        {
+                            <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Text">@(Lang["PresetEditingAutoTag"])</MudChip>
+                        }
+                        else
+                        {
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                           Size="Size.Small"
+                                           Color="Color.Default"
+                                           OnClick="@(() => DeletePreset(presetId))" />
+                        }
+                    </div>
+                }
             </div>
+
+        </div>
+    </MudStack>
+</MudPaper>
+
+<!-- 效果：预览 + 模糊 / 遮罩 / 时钟 / 状态提示，单独一张卡片 -->
+<MudPaper Class="pa-4 mb-4" Elevation="5">
+    <div class="group-head">
+    <MudIcon Icon="@Icons.Material.Rounded.AutoAwesome" Size="Size.Small" Class="group-icon" />
+    <MudText Class="group-title">@(Lang["Lock_Group_Effects"])</MudText>
+</div>
+    <MudStack Spacing="4">
+        <div>
+            <WinSwitch Value="@_isPreviewing"
+                       ValueChanged="@((bool v) => TogglePreview(v))"
+                       Label="@(Lang["PreviewLock"])" />
+            <MudText Typo="Typo.caption" Class="input-tip mt-1">@(Lang["PreviewLockRemark"])</MudText>
         </div>
 
         <!-- ① 屏幕模糊（毛玻璃）：最底层，可以单独开，也可以跟遮罩/时钟叠着用 -->
         <div>
             <WinSwitch Value="@AppSettings.LockBlurEnabled"
-                       ValueChanged="@((bool v) => { AppSettings.LockBlurEnabled = v; SaveSettings(); })"
+                       ValueChanged="@((bool v) => { AppSettings.LockBlurEnabled = v; SaveSettings(true); })"
                        Label="@(Lang["BlurEnabled"])" />
 
             @if (AppSettings.LockBlurEnabled)
@@ -188,7 +309,7 @@
         <!-- ② 全屏遮罩：铺满整屏的一层颜色，可以指定任意纯色或渐变 -->
         <div>
             <WinSwitch Value="@AppSettings.LockMaskEnabled"
-                       ValueChanged="@((bool v) => { AppSettings.LockMaskEnabled = v; SaveSettings(); })"
+                       ValueChanged="@((bool v) => { AppSettings.LockMaskEnabled = v; SaveSettings(true); })"
                        Label="@(Lang["MaskEnabled"])" />
 
             @if (AppSettings.LockMaskEnabled)
@@ -260,7 +381,7 @@
 
                             <div class="d-flex align-center mt-3" style="gap:10px;">
                                 <WinSwitch Value="@AppSettings.MaskAnimated"
-                                           ValueChanged="@((bool v) => { AppSettings.MaskAnimated = v; SaveSettings(); })" />
+                                           ValueChanged="@((bool v) => { AppSettings.MaskAnimated = v; SaveSettings(true); })" />
                                 <MudText Typo="Typo.body2">@(Lang["AnimatedGradient"])</MudText>
                             </div>
                             <MudText Typo="Typo.caption" Class="input-tip">
@@ -298,7 +419,7 @@
         <!-- ③ 翻页时钟 -->
         <div>
             <WinSwitch Value="@AppSettings.LockClockEnabled"
-                       ValueChanged="@((bool v) => { AppSettings.LockClockEnabled = v; SaveSettings(); })"
+                       ValueChanged="@((bool v) => { AppSettings.LockClockEnabled = v; SaveSettings(true); })"
                        Label="@(Lang["ClockEnabled"])" />
         </div>
 
@@ -390,17 +511,17 @@
 
                 <div class="mt-2">
                     <WinSwitch Value="@AppSettings.ClockShowSeconds"
-                               ValueChanged="@((bool v) => { AppSettings.ClockShowSeconds = v; SaveSettings(); })"
+                               ValueChanged="@((bool v) => { AppSettings.ClockShowSeconds = v; SaveSettings(true); })"
                                Label="@(Lang["ClockShowSeconds"])" />
                 </div>
                 <div class="mt-1">
                     <WinSwitch Value="@AppSettings.ClockCardBorder"
-                               ValueChanged="@((bool v) => { AppSettings.ClockCardBorder = v; SaveSettings(); })"
+                               ValueChanged="@((bool v) => { AppSettings.ClockCardBorder = v; SaveSettings(true); })"
                                Label="@(Lang["ClockCardBorder"])" />
                 </div>
                 <div class="mt-1">
                     <WinSwitch Value="@AppSettings.ClockSeamLine"
-                               ValueChanged="@((bool v) => { AppSettings.ClockSeamLine = v; SaveSettings(); })"
+                               ValueChanged="@((bool v) => { AppSettings.ClockSeamLine = v; SaveSettings(true); })"
                                Label="@(Lang["ClockSeamLine"])" />
                 </div>
 
@@ -408,7 +529,7 @@
         }
 
         <WinSwitch Value="@(AppSettings.LockAnimation)"
-           ValueChanged="@((bool v) => { AppSettings.LockAnimation = v; SaveSettings(); })"
+           ValueChanged="@((bool v) => { AppSettings.LockAnimation = v; SaveSettings(true); })"
            Label="@(Lang["LockAnimation"])"
            />
         <div>
@@ -501,7 +622,7 @@
                 {
                     <div class="d-flex align-center mt-3" style="gap:10px;">
                         <WinSwitch Value="@AppSettings.BreathingAnimated"
-                                   ValueChanged="@((bool v) => { AppSettings.BreathingAnimated = v; SaveSettings(); })" />
+                                   ValueChanged="@((bool v) => { AppSettings.BreathingAnimated = v; SaveSettings(true); })" />
                         <MudText Typo="Typo.body2">@(Lang["AnimatedGradient"])</MudText>
                     </div>
                     <MudText Typo="Typo.caption" Class="input-tip">

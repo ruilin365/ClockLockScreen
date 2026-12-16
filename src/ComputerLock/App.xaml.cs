@@ -92,6 +92,7 @@ public partial class App : Application
         services.AddSingleton<SystemKeyHook>();
         services.AddSingleton<HotkeyTools>();
         services.AddSingleton<ThemeSwitchService>();
+        services.AddSingleton<UiSettingsService>();
         services.AddSingleton<LockPreviewService>();
         services.AddSingleton<PowerManager>();
         services.AddSingleton<IWindowsMessageBox, WindowsMessageBox>();

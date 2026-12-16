@@ -1,20 +1,47 @@
 ﻿<MudPaper Elevation="0">
-    <MudText Typo="Typo.subtitle2" Class="input-title" Style="@(Disabled ? "opacity:0.5;" : "")">@(Title)</MudText>
-    <div class="d-flex align-center">
-        <MudButton Disabled="Disabled"
-                   Size="Size.Small"
-                   Variant="Variant.Outlined"
-                   OnClick="SetShortcutKey">
-            @(_lockHotkeyDisplay)
-        </MudButton>
-        @if (Hotkey.IsNotEmpty())
-        {
-            <MudButton Variant="Variant.Text"
-                       Disabled="Disabled"
+    @if (Inline)
+    {
+        <div class="d-flex align-center" style="gap:8px;">
+            @if (Title.IsNotEmpty())
+            {
+                <MudText Typo="Typo.subtitle2" Style="@(Disabled ? "opacity:0.5;" : "")">@(Title)</MudText>
+            }
+            <MudButton Disabled="Disabled"
                        Size="Size.Small"
-                       OnClick="ClearShortcutKey">
-                @(Lang["Delete"])
+                       Variant="Variant.Outlined"
+                       OnClick="SetShortcutKey">
+                @(_lockHotkeyDisplay)
             </MudButton>
-        }
-    </div>
+            @if (ShowClear && Hotkey.IsNotEmpty())
+            {
+                <MudButton Variant="Variant.Text"
+                           Disabled="Disabled"
+                           Size="Size.Small"
+                           OnClick="ClearShortcutKey">
+                    @(Lang["Delete"])
+                </MudButton>
+            }
+        </div>
+    }
+    else
+    {
+        <MudText Typo="Typo.subtitle2" Class="input-title" Style="@(Disabled ? "opacity:0.5;" : "")">@(Title)</MudText>
+        <div class="d-flex align-center">
+            <MudButton Disabled="Disabled"
+                       Size="Size.Small"
+                       Variant="Variant.Outlined"
+                       OnClick="SetShortcutKey">
+                @(_lockHotkeyDisplay)
+            </MudButton>
+            @if (ShowClear && Hotkey.IsNotEmpty())
+            {
+                <MudButton Variant="Variant.Text"
+                           Disabled="Disabled"
+                           Size="Size.Small"
+                           OnClick="ClearShortcutKey">
+                    @(Lang["Delete"])
+                </MudButton>
+            }
+        </div>
+    }
 </MudPaper>

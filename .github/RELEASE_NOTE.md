@@ -1,10 +1,10 @@
-# 时钟锁屏 0.8.11
+# 时钟锁屏 0.9.0
 
 离开电脑一会儿，AI Agent 还在跑、下载还没完、脚本还没结束 —— 既不能让电脑休眠，又不想让别人动你的屏幕。
 
 ## 下载
 
-`ClockLockScreen_v0.8.11_win_x64.zip` —— 解压后直接运行 `ClockLockScreen.exe`。
+`ClockLockScreen_v0.9.0_win_x64.zip` —— 解压后直接运行 `ClockLockScreen.exe`。
 
 - 需要 [.NET 8 Desktop Runtime](https://aka.ms/dotnet/8.0/windowsdesktop-runtime-win-x64.exe)
 - 需要 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)（Win11 通常已内置）
@@ -12,91 +12,72 @@
 - `fonts/`、`wwwroot/`、`WebView2Loader.dll` 必须和 exe 放在同一目录
 - 换版本时重新拨一次「开机启动」开关，计划任务才会指向新路径
 
-> 从 0.8.7 直接升级即可。曾短暂出现的 0.8.8 / 0.8.9 有启动闪退问题，已撤下，不用管。
-> 老配置会自动迁移：原来的「时钟背景」会变成「全屏遮罩」的配色，观感不变。
+> 从任意 0.8.x（含 0.8.6）直接升级即可，老配置自动迁移。
+> 0.9.0 起不再包含实验性的液态玻璃效果，界面统一为干净的实色卡片风格，避免底栏闪烁与重影。
 
 ---
 
-## 相对 0.8.10 的改动
+## 0.9.0 相比 0.8.6 更新了什么
 
-- **实时取景分辨率可调** —— 以前实时模糊固定按 1/4 分辨率取屏，现在「屏幕模糊 → 模糊方式：实时」下面多了一个滑块，10%–100% 可调，默认 50%
-  - 调高更清晰、更跟手，代价是每帧耗时会涨：1920×1080 下 50% 约 50ms/帧，100% 约 160ms/帧
-  - 不建议低于 40%：降采样时缩放会丢掉高频细节，窗口边缘会出现彩色镶边。默认值定在 50% 就是为了避开这一点
-- **README 增加真实桌面效果图** —— 不再只有纯色背景的示意图，能直接看到壁纸被模糊后的样子
+### 1. 界面完全重做
 
----
+- 全新的界面风格：圆角卡片、胶囊分段控件、Windows 11 风格开关与滑块；无边框自绘标题栏（可拖动、双击最大化）
+- 导航栏两种样式：悬浮底栏（默认）与侧边栏，随时切换
+- 主题：跟随系统 / 浅色 / 深色；8 个预设主色 + 自定义主色；深色下可开启「纯黑模式」
+- 新 Logo：线条化的「时钟 + 锁」—— 圆形表盘就是锁体，时间指针就是锁芯；托盘图标为白色线条，标题栏与关于页 Logo 跟随主题切换，关于页去掉灰色圆形底
+- 底栏、弹窗、开关等统一为实色卡片，不再使用液态玻璃折射（此前实验版的玻璃效果伴随闪烁、重影，已整体移除）
 
-## 相对 0.8.7 升级了什么
+### 2. 锁屏画面预设：可保存多套
 
-### 1. 新增屏幕模糊（毛玻璃）
+- 预设列表：把当前锁屏外观保存成预设、设为首选、删除；出厂自带「模糊时钟」「透明」，以及跟着当前设置走的「编辑中」
+- 每个锁屏快捷键都能绑定自己的预设（用该组快捷键锁定时套用它）；不绑定则「跟随首选」
+- 在「显示与交互」里改任何外观项，会自动写进「编辑中」预设并设为首选
 
-锁屏背后不再是纯色，而是屏幕本身的模糊影像，强度 0–100% 可调，和遮罩、时钟互不干扰。两种方式：
+### 3. 首次引导升级
 
-- **定格** —— 锁屏那一刻截一张，之后画面不动。隐私最好、最省 CPU，模糊半径随便调。默认就是这个。
-- **实时** —— 按 1–10fps 重新取景，背后有日志在滚、有进度条在走都能隐约看出来。适合「人在旁边，但想确认任务还在跑」。
+- 没有锁屏快捷键时窗口不再缩进托盘，而是弹出「先设一个锁屏快捷键」引导；关掉后顶部留提示条，可随时补设
+- 引导里可以直接选一个预设，或选「自定义」用原来的模糊 / 遮罩 / 时钟开关；选完立刻生效
+- 引导里改的开关会同步写入「编辑中」预设并设为首选
+- 「屏蔽任务管理器」默认改为**关闭**；开启前弹出二次确认，提示会修改 Windows 注册表策略、部分杀毒软件可能拦截或报警
 
-**为什么不直接用 Windows 自带的亚克力/云母材质**：DWM 那套材质必然带一层半透明着色 —— `GradientColor` 的 alpha 同时就是模糊浓度，压到 0 就直接不模糊了，强度也不可调，等于做不到「纯模糊」。
+### 4. 修复
 
-这里走的是另一条路：把锁屏窗口标记成「不参与截屏」（`WDA_EXCLUDEFROMCAPTURE`），于是全屏截取拿到的就是窗口背后的真实画面，每帧降采样（比例可调）后再做盒式模糊。好处是没有底色、强度真可调；代价是每次取屏要 20–30ms 加模糊时间，默认 3fps，对整机 CPU 影响很小。
+- **「重置程序设置」真正生效**：此前删除配置后，退出时保存窗口尺寸又把旧设置写回 `config.json`，等于没重置；现在重置会回到干净的默认状态（重新走首次引导），并等旧进程退出后再启动新实例，避免单实例冲突
+- 首次引导里设完快捷键，「锁定设置 → 锁屏快捷键」立即显示，不用再点一次「添加一组快捷键」
+- 修复首次引导里改的画面开关没有写入「编辑中」预设、导致锁定仍用旧外观
+- 修复「跟随系统」主题启动闪退
+- 崩溃日志：未捕获异常会写到配置目录的 `crash.log`
 
-### 2. 锁屏画面从「三选一」改成三层叠加
+### 5. 0.8.7 – 0.8.11 的新增（0.9.0 全部包含）
 
-以前是下拉框选一个：完全透明 / 黑色遮罩 / 翻页时钟。现在拆成三层，各自独立开关，可以任意组合：
+- **屏幕模糊**：定格（默认，锁屏瞬间截一张后固定）与实时（1–10 fps，分辨率 10%–100% 可调，默认 50%），强度 0–100% 可调
+- **锁屏从「三选一」改为三层独立开关**：模糊 / 遮罩 / 翻页时钟任意组合，全关即完全透明
+- **遮罩任意颜色**：纯色 / 网格渐变、8 套预设配色、自定义两个颜色、一键互换、渐变角度与流动速度、不透明度
+- **恢复默认外观**：一键重置模糊、遮罩、时钟、状态提示；不动密码、快捷键、自动锁定、开机启动、语言、主题、自定义字体
+- **「重置程序设置」一并关闭开机启动**（自启在计划任务里，不在配置文件中）
+- 预览模式会现场补截底图并把设置窗口排除出取景，看到的画面和真实锁屏一致
+- 默认值调整：模糊强度 8、黑色遮罩 35%、帧率 90fps、时钟缩放 130%、显示秒、牌面圆角 20、牌面浓度 90
 
-```
-时钟（最上）   ← 只剩数字和牌面
-遮罩（中间）   ← 铺满整屏的一层颜色，半透明时透出下面的模糊
-模糊（最底）   ← 屏幕取景的模糊影像
-```
+## 其余功能（0.8.6 已有）
 
-全关就是完全透明。典型组合：**模糊 + 无遮罩 + 半透明时钟**（隐私最好看）；**模糊 + 黑色 20% + 时钟**（压一点亮度又不遮住模糊）。
-
-### 3. 遮罩可以指定任意颜色
-
-原来的「时钟背景」本质上就是一层铺满整屏的颜色，现在归到遮罩名下 —— 纯色 / 网格渐变、8 套预设配色、自定义两个颜色、一键互换、渐变角度与流动速度、不透明度，全在遮罩里调。时钟自己不再带任何背景。
-
-### 4. 新增：首次引导设置锁屏快捷键
-
-快捷键一直没有默认值（避免和你别的软件抢按键），但以前不给默认值也不提示，重置设置或全新安装的人会以为程序坏了：既锁不了屏，也不知道该干什么。现在：
-
-- 没有快捷键时，程序**不再缩到托盘**，直接把窗口露出来
-- 弹一个「先设一个锁屏快捷键」对话框，可以直接录组合键，设完立刻生效
-- 对话框里同时带上「锁屏时显示什么」四个开关（屏幕模糊 / 全屏遮罩 / 翻页时钟 / 屏蔽任务管理器），首次使用就能看清会怎么盖住屏幕
-- 关掉后界面顶部留一条提示，点「现在设置」随时能补；自动弹窗只出现一次
-
-### 5. 屏蔽任务管理器改成开关
-
-以前写死在锁屏流程里，一锁屏必然禁用任务管理器。现在是一项开关，默认开启（行为和以前一致）。走的是 Windows 注册表策略 `DisableTaskMgr`，**部分杀毒软件会把它当成恶意改动拦截**，设置页和引导页都标注了这一点；万一被拦，锁屏照样生效，只是任务管理器还能打开。
-
-### 6. 新增：恢复默认外观
-
-一键把模糊、遮罩、时钟、状态提示恢复出厂值。范围刻意限定，密码、锁屏快捷键、自动锁定、开机启动、语言、主题、自定义字体都不动。
-
-### 7. 稳定性与其他
-
-- **崩溃日志** —— 未捕获异常会写到配置目录的 `crash.log`，闪退至少能查了
-- **「重置程序设置」会一并关掉开机启动** —— 自启存在计划任务里，不在配置文件里，以前只删配置，计划任务还留着
-- **预览里的模糊正确显示** —— 预览不走锁屏流程，以前没有底图导致模糊层是空的；现在没有底图会现场补截，并且预览期间把设置窗口也排除出取景，看到的画面和真实锁屏一致
-- **默认值调整** —— 模糊强度 8、遮罩黑色 35%、帧率 90fps、时钟缩放 130%、显示秒、牌面圆角 20、牌面浓度 90
-
-## 其余功能（0.8.7 已有）
-
-- **翻页动画**：四层裁剪结构，上半翻落、下半翻起，压扁过程不叠影；数字间距与时分秒间距分开调
-- **7 款开源字体**：Bebas Neue（默认）/ Barlow Condensed / Oswald / Archivo Narrow / Anton / Orbitron / Share Tech Mono，均为 SIL OFL 授权；也可以导入自己的 `.ttf` / `.otf`
-- **全部可调**：模糊强度、遮罩不透明度、时钟不透明度、大小、垂直位置、数字间距、组间距、翻页速度、帧率（10–240fps）、圆角、牌面浓度、边框、中缝线 —— 都是滑块，支持两位小数直接输入
+- **翻页动画**：上半翻落、下半翻起，靠裁剪保证不叠影；数字间距与时分秒间距分开调
+- **7 款开源字体**：Bebas Neue（默认）/ Barlow Condensed / Oswald / Archivo Narrow / Anton / Orbitron / Share Tech Mono，均为 SIL OFL 授权；也支持导入自己的 `.ttf` / `.otf`
+- **全部可调**：时钟不透明度、大小、垂直位置、数字间距、组间距、翻页速度、帧率（10–240fps）、圆角、牌面浓度、边框、中缝线 —— 都是滑块，支持两位小数直接输入
 - **配色**：8 套网格渐变配色（参考 WLED）、12 套光条配色，支持动态流动
+- **状态提示**：顶部呼吸条 / 左上角圆点 / 右上角圆点 / 不显示
+- **解锁方式**：锁屏快捷键（可多组）、解锁热键、密码解锁；自动锁定、开机启动、关闭主窗口行为、Windows 锁屏集成
 - **预览模式**：不锁屏，把效果叠在桌面最上层，边调边看
 - **解锁后自动回收内存**
 
 ---
 
-# Clock Lock Screen 0.8.11
+# Clock Lock Screen 0.9.0
 
 Your AI agent is still running, a download is halfway done, a script hasn't finished — you step away, but the PC must not sleep and nobody should touch your screen.
 
 ## Download
 
-`ClockLockScreen_v0.8.11_win_x64.zip` — unzip and run `ClockLockScreen.exe`.
+`ClockLockScreen_v0.9.0_win_x64.zip` — unzip and run `ClockLockScreen.exe`.
 
 - Requires [.NET 8 Desktop Runtime](https://aka.ms/dotnet/8.0/windowsdesktop-runtime-win-x64.exe)
 - Requires [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (preinstalled on most Windows 11)
@@ -104,79 +85,60 @@ Your AI agent is still running, a download is halfway done, a script hasn't fini
 - Keep `fonts/`, `wwwroot/` and `WebView2Loader.dll` next to the executable
 - Toggle autostart off and on again after upgrading, so the scheduled task points at the new path
 
-> Upgrading straight from 0.8.7 is fine. Versions 0.8.8 and 0.8.9 crashed on launch and have been withdrawn — ignore them.
-> Existing settings migrate automatically: the old "clock background" becomes the "full-screen mask" colour, so nothing looks different.
+> Upgrading from any 0.8.x (including 0.8.6) works directly; existing settings migrate automatically.
+> Experimental liquid glass is no longer included as of 0.9.0 — the interface uses clean solid cards instead, avoiding the flicker and ghosting the glass dock had.
 
 ---
 
-## Changes since 0.8.10
+## What changed in 0.9.0 since 0.8.6
 
-- **Live capture resolution is adjustable** — live blur used to always capture at 1/4 resolution. There is now a slider under "Screen blur → mode: live", 10%–100%, 50% by default
-  - Higher means sharper and more responsive, at the cost of per-frame time: at 1920x1080 about 50 ms per frame at 50%, about 160 ms at 100%
-  - Going below ~40% is not advisable: downscaling drops high-frequency detail and coloured fringing appears along window edges — which is exactly why the default sits at 50%
-- **A real-desktop blur screenshot in the README** — no longer only flat-colour mockups; you can see what a blurred wallpaper actually looks like
+### 1. Completely redesigned interface
 
----
+- A new look throughout: rounded cards, pill segmented controls, Windows 11 style switches and sliders; a borderless custom title bar (drag to move, double-click to maximise)
+- Two navigation styles: floating dock (default) or sidebar, switchable any time
+- Theme: System / Light / Dark; 8 preset accent colours + a custom colour; a Pure Black mode for dark theme
+- New logo: a line-art "clock + lock" — the round dial is the lock body and the hands are the key cylinder. The tray icon is white line art; the title bar and About page logo follow the theme; the grey circle behind the About logo is gone
+- Dock, dialogs and switches are solid cards now — no liquid-glass refraction (the experimental glass suffered from flicker and ghosting and has been removed entirely)
 
-## What changed since 0.8.7
+### 2. Lock-screen presets: save as many looks as you like
 
-### 1. New: screen blur (frosted glass)
+- Preset list: save the current lock-screen appearance as a preset, set it as preferred, or delete it. Built-ins include "Blur + clock", "Transparent", and "Editing" which follows your current settings
+- Every lock hotkey can be bound to its own preset (locking with that hotkey applies it); leave it unbound to follow the preferred preset
+- Changing any appearance option under "Display & Interaction" automatically updates the "Editing" preset and makes it preferred
 
-The lock screen now shows a blurred image of the screen itself instead of a flat colour. Strength 0–100%, independent of the mask and the clock. Two modes:
+### 3. First-run guide upgraded
 
-- **Frozen** — one snapshot at lock time, then it stays still. Best privacy, lowest CPU, blur radius fully adjustable. This is the default.
-- **Live** — re-captures at 1–10 fps, so scrolling logs or a moving progress bar behind stay faintly visible. For "I'm nearby but want to confirm the job is still running".
+- With no lock hotkey the window no longer hides in the tray — a "Set a lock hotkey" guide opens instead; a banner stays at the top afterwards with a button to set it any time
+- In the guide you can pick a preset directly, or choose "Custom" and use the original blur / mask / clock switches — changes apply immediately
+- Switches changed in the guide are written into the "Editing" preset and made preferred
+- "Block Task Manager" is now **off by default**; turning it on asks for confirmation first, explaining that it changes a Windows registry policy and that some antivirus software may block or flag it
 
-**Why not use DWM acrylic/mica**: the built-in material always carries a translucent tint — the alpha of `GradientColor` doubles as the blur strength, so setting it to zero simply disables the blur, and the strength is not adjustable. That rules out a pure, tunable blur.
+### 4. Fixes
 
-Instead the lock window is marked `WDA_EXCLUDEFROMCAPTURE`, so a full-screen grab returns what is actually *behind* it; each frame is downscaled (ratio configurable) and box-blurred. No tint, truly adjustable strength. The cost is 20–30 ms per capture plus the blur — 3 fps by default, negligible on a multi-core machine.
+- **"Reset settings" actually works now**: it used to delete the config, then the exit-time save of the window size wrote the old settings straight back into `config.json`. A reset now returns to a clean default state (the first-run guide appears again) and waits for the old process to exit before starting the new one, avoiding the single-instance clash
+- After setting a hotkey in the first-run guide, it shows up immediately under "Lock settings → Lock hotkey" — no need to click "Add a hotkey" first
+- Fixed appearance switches changed in the guide not being saved into the "Editing" preset, which left locking on the old look
+- Fixed a crash on startup when the theme is set to "Follow system"
+- Crash log: unhandled exceptions are appended to `crash.log` in the config directory
 
-### 2. From "pick one of three" to three stacked layers
+### 5. What 0.8.7 – 0.8.11 added (all included in 0.9.0)
 
-The old dropdown chose one of: fully transparent / black overlay / flip clock. It is now three layers with independent switches that combine freely:
+- **Screen blur**: Frozen (default — one snapshot at lock time) and Live (1–10 fps, capture resolution 10%–100%, default 50%), strength 0–100%
+- **From "pick one of three" to three independent layers**: blur / mask / flip clock combine freely; all off means fully transparent
+- **Mask in any colour**: solid or mesh gradient, 8 preset palettes, two custom colours with a swap button, gradient angle and flow speed, opacity
+- **Restore default appearance**: one click resets blur, mask, clock and indicator; password, hotkeys, auto-lock, autostart, language, theme and imported fonts are untouched
+- **"Reset settings" also disables autostart** (autostart lives in a scheduled task, not the config file)
+- Preview now captures the backdrop on demand and keeps the settings window out of the capture, so it matches the real lock screen
+- New defaults: blur strength 8, black mask 35%, 90 fps, clock scale 130%, seconds shown, card radius 20, card fill 90
 
-```
-Clock (top)   ← digits and cards only
-Mask  (mid)   ← one colour layer covering the screen; translucent means the blur shows through
-Blur  (base)  ← the blurred screen capture
-```
+## Already in 0.8.6
 
-All off means fully transparent. Typical combinations: **blur + no mask + translucent clock** (best looking privacy), or **blur + 20% black + clock** (a little contrast without killing the frost).
-
-### 3. The mask takes any colour
-
-The old "clock background" was really just a full-screen colour layer, so it now lives under the mask: solid or mesh gradient, 8 preset palettes, two custom colours with a swap button, gradient angle and flow speed, opacity. The clock no longer carries any background of its own.
-
-### 4. New: first-run guide for the lock hotkey
-
-The hotkey has never had a default (so it won't fight your other apps), but without one and without a hint, a fresh install or a settings reset looked broken: you couldn't lock, and had no idea what to do. Now:
-
-- With no hotkey, the app **no longer hides in the tray** — the window comes up
-- A "Set a lock hotkey" dialog opens where you can record the combination; it applies immediately
-- The dialog also carries the four "what the lock screen shows" switches (blur / mask / flip clock / block Task Manager), so a first-time user sees what will cover the screen
-- A banner stays at the top afterwards, with a "Set it up" button; the dialog auto-opens only once
-
-### 5. Blocking Task Manager is now a switch
-
-Previously hard-coded, so locking always killed Task Manager. Now it is a switch, on by default (same behaviour as before). It flips a Windows registry policy (`DisableTaskMgr`), which **some antivirus products flag as malicious** — both the settings page and the guide say so. If it gets blocked, locking still works; Task Manager just stays available.
-
-### 6. New: restore defaults
-
-One click resets blur, mask, clock and status indicator to factory values. Deliberately scoped: your password, lock hotkey, auto-lock, autostart, language, theme and imported fonts are untouched.
-
-### 7. Stability and the rest
-
-- **Crash log** — unhandled exceptions are appended to `crash.log` in the config directory, so a crash is at least diagnosable
-- **"Reset settings" also turns autostart off** — autostart lives in a scheduled task, not the config file; reset used to leave the task behind
-- **Blur now shows in preview** — preview doesn't go through the lock flow, so no snapshot existed and the blur layer stayed empty. It now captures on demand, and the settings window is excluded from the capture so preview matches the real lock screen
-- **New defaults** — blur strength 8, black mask 35%, 90 fps, clock scale 130%, seconds shown, corner radius 20, card fill 90
-
-## Already in 0.8.7
-
-- **Flip animation**: four-layer clipping — top half falls, bottom half rises, no ghosting while squashing; separate digit gap and group gap
-- **7 bundled fonts**: Bebas Neue (default) / Barlow Condensed / Oswald / Archivo Narrow / Anton / Orbitron / Share Tech Mono, all SIL OFL; import your own `.ttf` / `.otf`
-- **Everything adjustable**: blur strength, mask opacity, clock opacity, size, vertical position, digit gap, group gap, flip speed, frame rate (10–240 fps), corner radius, card fill, border, seam line — all sliders, with two-decimal direct input
+- **Flip animation**: the top half falls, the bottom half rises, clipped so nothing ghosts; separate digit gap and group gap
+- **7 bundled open-source fonts**: Bebas Neue (default) / Barlow Condensed / Oswald / Archivo Narrow / Anton / Orbitron / Share Tech Mono, all SIL OFL; import your own `.ttf` / `.otf`
+- **Everything adjustable**: clock opacity, size, vertical position, digit gap, group gap, flip speed, frame rate (10–240 fps), corner radius, card fill, border, seam line — all sliders with two-decimal direct input
 - **Colours**: 8 mesh-gradient presets (inspired by WLED), 12 indicator palettes, with optional flow
+- **Status indicator**: top breathing bar / top-left dot / top-right dot / none
+- **Unlocking**: lock hotkeys (multiple groups), unlock hotkey, password; auto-lock, autostart, close-window behaviour, Windows lock integration
 - **Preview mode**: overlays the effect on your desktop without locking, so you can tune while watching
 - **Memory is reclaimed automatically after unlocking**
 

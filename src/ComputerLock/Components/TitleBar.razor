@@ -1,13 +1,13 @@
-﻿<div class="d-flex align-start @Class">
+﻿<div class="d-flex align-center @Class">
     <MudIconButton Icon="@Icons.Material.Filled.Remove"
                    Size="Size.Small"
                    OnClick="MinimizeAsync"
                    Class="titlebar-btn" />
 
-    @*     <MudIconButton Icon=@(_maximizerIcon)
-    Size="Size.Medium"
-    Disabled="true"
-    OnClick="MaximizeAsync" /> *@
+    <MudIconButton Icon="@_maximizerIcon"
+                   Size="Size.Small"
+                   OnClick="MaximizeAsync"
+                   Class="titlebar-btn" />
 
     <MudIconButton Icon="@Icons.Material.Filled.Close"
                    Size="Size.Small"

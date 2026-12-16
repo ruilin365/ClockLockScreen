@@ -6,7 +6,12 @@
 public interface IGlobalLockService : IDisposable
 {
     bool IsLocked { get; }
-    void Lock();
+
+    /// <summary>
+    /// 锁定屏幕。presetId 为空时用「首选预设」，再无则用当前外观
+    /// </summary>
+    void Lock(string? presetId = null);
+
     void Unlock();
 
     /// <summary>

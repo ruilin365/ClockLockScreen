@@ -6,7 +6,8 @@ namespace ComputerLock.Platforms;
 /// </summary>
 internal class SystemKeyHook : WindowsInputHook
 {
-    private Hotkey? _ignoreHotkey;   // 使用单个Hotkey变量来存储需要忽略的快捷键
+    // 需要放行的快捷键。多组锁屏快捷键时会有多个
+    private List<Hotkey> _ignoreHotkeys = [];
 
     protected override int HookType => WinApi.WH_KEYBOARD_LL;
 
@@ -14,7 +15,15 @@ internal class SystemKeyHook : WindowsInputHook
 
     public void SetIgnoreHotkey(Hotkey? hotKey)
     {
-        _ignoreHotkey = hotKey;
+        _ignoreHotkeys = hotKey == null ? [] : [hotKey];
+    }
+
+    /// <summary>
+    /// 放行一组快捷键。锁屏时有多组热键，任意一组按下都要能走到热键钩子
+    /// </summary>
+    public void SetIgnoreHotkeys(IEnumerable<Hotkey> hotKeys)
+    {
+        _ignoreHotkeys = hotKeys.ToList();
     }
 
     protected override int HookCallback(int nCode, int wParam, IntPtr lParam)
@@ -26,7 +35,7 @@ internal class SystemKeyHook : WindowsInputHook
 
         int vkCode = Marshal.ReadInt32(lParam);
 
-        if (_ignoreHotkey == null)
+        if (_ignoreHotkeys.Count == 0)
         {
             if (IsBlockedSystemKey(vkCode))
             {
@@ -50,24 +59,36 @@ internal class SystemKeyHook : WindowsInputHook
 
     private bool IsPartOfIgnoreHotkey(int vkCode)
     {
+        foreach (var hotkey in _ignoreHotkeys)
+        {
+            if (IsPartOf(hotkey, vkCode))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool IsPartOf(Hotkey hotkey, int vkCode)
+    {
         bool isPart = false;
 
-        if (_ignoreHotkey!.Modifiers.HasFlag(HotkeyModifiers.Control))
+        if (hotkey.Modifiers.HasFlag(HotkeyModifiers.Control))
         {
             isPart |= (vkCode == WinApi.VK_LCONTROL || vkCode == WinApi.VK_RCONTROL);
         }
 
-        if (_ignoreHotkey.Modifiers.HasFlag(HotkeyModifiers.Shift))
+        if (hotkey.Modifiers.HasFlag(HotkeyModifiers.Shift))
         {
             isPart |= (vkCode == WinApi.VK_LSHIFT || vkCode == WinApi.VK_RSHIFT);
         }
 
-        if (_ignoreHotkey.Modifiers.HasFlag(HotkeyModifiers.Alt))
+        if (hotkey.Modifiers.HasFlag(HotkeyModifiers.Alt))
         {
             isPart |= (vkCode == WinApi.VK_LMENU || vkCode == WinApi.VK_RMENU);
         }
 
-        isPart |= (vkCode == (int)_ignoreHotkey.Key);
+        isPart |= (vkCode == (int)hotkey.Key);
 
         return isPart;
     }

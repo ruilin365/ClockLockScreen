@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using Microsoft.AspNetCore.Components.Web;
 using System.IO;
 using Application = System.Windows.Application;
 namespace ComputerLock.Components.Settings;
@@ -24,6 +25,15 @@ public partial class GeneralSettings
     private IDialogService DialogService { get; set; } = null!;
     [Inject]
     private ThemeSwitchService ThemeSwitchService { get; set; } = null!;
+
+    [Inject]
+    private UiSettingsService UiSettingsService { get; set; } = null!;
+
+    private static readonly string[] AccentColors =
+    [
+        "#0078D4", "#4F46E5", "#8B5CF6", "#EC4899",
+        "#EF4444", "#F97316", "#22C55E", "#06B6D4"
+    ];
 
     protected override async Task OnInitializedAsync()
     {
@@ -69,7 +79,39 @@ public partial class GeneralSettings
     {
         AppSettings.AppTheme = theme;
         SaveSettings();
+        UiSettingsService.NotifyChanged();
         ThemeSwitchService.SetDarkMode(theme);
+    }
+
+    /// <summary>
+    /// 改了主色调 / 液态玻璃 / 导航样式：保存后通知主框架立刻重新渲染
+    /// </summary>
+    private void SaveAndNotify()
+    {
+        SaveSettings();
+        UiSettingsService.NotifyChanged();
+    }
+
+    private void AccentChanged(string hex)
+    {
+        AppSettings.AccentColor = hex;
+        SaveAndNotify();
+    }
+
+    private void AccentCustomChanged(ChangeEventArgs args)
+    {
+        if (args.Value?.ToString() is not { Length: > 0 } value)
+        {
+            return;
+        }
+        AppSettings.AccentColor = value.StartsWith('#') ? value : $"#{value}";
+        SaveAndNotify();
+    }
+
+    private void NavStyleChanged(NavigationBarStyle style)
+    {
+        AppSettings.NavigationBarStyle = style;
+        SaveAndNotify();
     }
 
     private Task LangValueChanged(string lang)
@@ -107,8 +149,30 @@ public partial class GeneralSettings
         {
             return;
         }
+
+        // 经 cmd 延迟约 2 秒再起新实例：先让本进程正常退出（释放单实例互斥锁、注销热键、清理托盘），
+        // 否则新进程会撞上旧进程还占着的互斥锁，弹「程序已经运行」后直接退出。
+        var exe = Environment.ProcessPath;
+        if (!string.IsNullOrEmpty(exe))
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("cmd.exe")
+                {
+                    Arguments = $"/c ping -n 3 127.0.0.1 >nul & start \"\" \"{exe}\"",
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    WindowStyle = ProcessWindowStyle.Hidden,
+                    WorkingDirectory = Path.GetDirectoryName(exe) ?? "",
+                });
+            }
+            catch
+            {
+                // 拉不起新进程就算了，至少当前进程正常退出
+            }
+        }
+
         Application.Current.Shutdown();
-        System.Windows.Forms.Application.Restart();
     }
 
     private void OpenLogPath()
@@ -194,6 +258,11 @@ public partial class GeneralSettings
         {
             return;
         }
+
+        // 内存里的这项如果是 true，关闭主窗口会被 Window_Closing 拦成「最小化到托盘」，
+        // 重启时旧进程可能退不掉（还占着单实例互斥锁，新进程会弹“程序已经运行”）。
+        // 重置本来就该回到默认 false，这里同时改内存值，不落盘。
+        AppSettings.IsHideWindowWhenClose = false;
 
         AppSettingsProvider.RemoveSettings();
 

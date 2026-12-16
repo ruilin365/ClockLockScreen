@@ -1,9 +1,10 @@
 ﻿using ComputerLock.Interfaces;
 using JiuLing.TitleBarKit;
+using System.Drawing;
 
 namespace ComputerLock.Shared;
 
-public partial class MainLayout
+public partial class MainLayout : IDisposable
 {
     private bool _isDarkMode;
     private MudThemeProvider _mudThemeProvider = null!;
@@ -31,71 +32,85 @@ public partial class MainLayout
     private ThemeSwitchService ThemeSwitchService { get; set; } = null!;
 
     [Inject]
+    private UiSettingsService UiSettingsService { get; set; } = null!;
+
+    [Inject]
     private IDialogService DialogService { get; set; } = null!;
 
-    private static bool _isInitialized = false;
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    /// <summary>
+    /// 悬浮底栏的玻璃滑块停在哪个导航项下（按 5 个固定路由的顺序）
+    /// </summary>
+    private static readonly string[] NavRoutes =
+    [
+        "lock-settings", "unlock-settings", "general-settings", "about"
+    ];
+
+    private int _activeNavIndex;
+
+    private int ResolveNavIndex(string? location)
+    {
+        if (string.IsNullOrEmpty(location))
+        {
+            return 0;
+        }
+        var path = location;
+        var query = path.IndexOfAny(['?', '#']);
+        if (query >= 0)
+        {
+            path = path[..query];
+        }
+        // 取最后一段路径做「相等」比较：不能用 EndsWith，
+        // 否则 "unlock-settings" 会被 "lock-settings" 抢先匹配到，底栏滑块永远停在第一项
+        path = path.TrimEnd('/');
+        var slash = path.LastIndexOf('/');
+        var segment = slash >= 0 ? path[(slash + 1)..] : path;
+        for (var i = 0; i < NavRoutes.Length; i++)
+        {
+            if (string.Equals(segment, NavRoutes[i], StringComparison.OrdinalIgnoreCase))
+            {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        _activeNavIndex = ResolveNavIndex(e.Location);
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>
+    /// 当前导航栏样式：悬浮底栏（默认）或侧边栏
+    /// </summary>
+    private bool IsSidebar => AppSettings.NavigationBarStyle == NavigationBarStyle.Sidebar;
+
+    /// <summary>
+    /// 玻璃效果已从本版本移除：固定走无玻璃样式（底栏实色、弹窗实色、开关/分段不毛玻璃）。
+    /// 仍保留 glass-none 类名，让 app.css 里的无玻璃覆盖规则生效。
+    /// </summary>
+    private string GlassClass => "glass-none";
+
+    /// <summary>
+    /// 当前主色调（非法值退回默认蓝）
+    /// </summary>
+    private string AccentHex => NormalizeColor(AppSettings.AccentColor, "#0078D4");
+
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
 
-        _customTheme = new MudTheme()
-        {
-            LayoutProperties = new LayoutProperties
-            {
-                AppbarHeight = "36px",
-                DrawerWidthLeft = "200px"
-            },
-
-            PaletteLight = new PaletteLight()
-            {
-                Primary = "#0078D4",
-                Secondary = "#005FB8",
-                // 半透明色：窗口底层是系统亚克力，页面只叠一层薄玻璃
-                AppbarBackground = "#FAFAFCC7",
-                AppbarText = "#0078D4",
-                // 半透明底：桌面透过亚克力能看到，但保留足够对比度
-                Background = "#FFFFFF61",
-                Surface = "#FFFFFF52",
-                LinesDefault = "#0000001A",
-
-                Success = "#43A047",
-                Error = "#E53935",
-                Warning = "#FDD835",
-                Info = "#29B6F6",
-                TextPrimary = "#212121",
-                TextSecondary = "#616161",
-                DrawerBackground = "#FAFAFCBD",
-                DrawerText = "#212121",
-                ActionDefault = "#FFE2B0",
-                HoverOpacity = 0.2
-            },
-
-            PaletteDark = new PaletteDark()
-            {
-                Primary = "#4CC2FF",
-                Secondary = "#99EBFF",
-                AppbarBackground = "#242428CC",
-                AppbarText = "#4CC2FF",
-                Background = "#14141857",
-                Surface = "#FFFFFF12",
-                LinesDefault = "#FFFFFF1A",
-
-                Success = "#66BB6A",
-                Error = "#EF5350",
-                Warning = "#FFEE58",
-                Info = "#4FC3F7",
-                TextPrimary = "#FFFFFF",
-                TextSecondary = "#B0BEC5",
-                DrawerBackground = "#1E1E22C7",
-                DrawerText = "#FFFFFF",
-                ActionDefault = "#505050",
-                HoverOpacity = 0.2
-            }
-        };
+        _customTheme = BuildTheme();
 
         await SwitchThemeAsync(AppSettings.AppTheme);
 
-        InitializeEventBinding();
+        _activeNavIndex = ResolveNavIndex(Navigation.Uri);
+        Navigation.LocationChanged += OnLocationChanged;
+        ThemeSwitchService.OnThemeChanged += OnThemeChanged;
+        UiSettingsService.Changed += OnUiSettingsChanged;
     }
 
     /// <summary>
@@ -117,12 +132,92 @@ public partial class MainLayout
         }
 
         // 没有锁屏快捷键的话，除了托盘就没别的入口了，第一次启动引导一次
-        if (string.IsNullOrWhiteSpace(AppSettings.LockHotkeyString) && !AppSettings.HotkeyGuideShown)
+        if (!AppSettings.HasAnyLockHotkey && !AppSettings.HotkeyGuideShown)
         {
             // 等界面完全就绪，否则对话框可能挂在半渲染的容器上
             await Task.Delay(400);
             await ShowHotkeyGuideAsync();
         }
+    }
+
+    /// <summary>
+    /// 按当前主色调和明暗模式生成 MudBlazor 主题
+    /// </summary>
+    private MudTheme BuildTheme()
+    {
+        var accent = AccentHex;
+        var accentDark = AdjustForDark(accent);
+
+        return new MudTheme()
+        {
+            LayoutProperties = new LayoutProperties
+            {
+                AppbarHeight = "40px",
+                DrawerWidthLeft = "210px",
+                DefaultBorderRadius = "12px"
+            },
+
+            PaletteLight = new PaletteLight()
+            {
+                Primary = accent,
+                Secondary = accent,
+                Tertiary = accent,
+                AppbarBackground = "#00000000",
+                AppbarText = accent,
+                Background = "#EEF0F4",
+                Surface = "#FBFBFE",
+                DrawerBackground = "#FBFBFE",
+                DrawerText = "#1A1C1E",
+                TextPrimary = "#1A1C1E",
+                TextSecondary = "#5D6167",
+                LinesDefault = "#00000014",
+                ActionDefault = "#4A4D52",
+                HoverOpacity = 0.06,
+                Success = "#34A853",
+                Error = "#E5484D",
+                Warning = "#F5A524",
+                Info = "#3B82F6"
+            },
+
+            PaletteDark = new PaletteDark()
+            {
+                Primary = accentDark,
+                Secondary = accentDark,
+                Tertiary = accentDark,
+                AppbarBackground = "#00000000",
+                AppbarText = accentDark,
+                Background = "#0F1115",
+                Surface = "#1A1D23",
+                DrawerBackground = "#1A1D23",
+                DrawerText = "#E8EAED",
+                TextPrimary = "#E8EAED",
+                TextSecondary = "#A2A6AE",
+                LinesDefault = "#FFFFFF14",
+                ActionDefault = "#B6BAC2",
+                HoverOpacity = 0.06,
+                Success = "#5BD27A",
+                Error = "#FF6B6E",
+                Warning = "#FFC857",
+                Info = "#6CB6FF"
+            }
+        };
+    }
+
+    private async void OnThemeChanged(ThemeEnum theme)
+    {
+        await InvokeAsync(async () =>
+        {
+            await SwitchThemeAsync(theme);
+        });
+    }
+
+    private void OnUiSettingsChanged()
+    {
+        _ = InvokeAsync(() =>
+        {
+            _customTheme = BuildTheme();
+            StateHasChanged();
+        });
     }
 
     /// <summary>
@@ -160,6 +255,40 @@ public partial class MainLayout
     }
 
     /// <summary>
+    /// 把主色调往白色方向提亮一点，深色模式下更醒目
+    /// </summary>
+    internal static string AdjustForDark(string hex)
+    {
+        try
+        {
+            var c = ColorTranslator.FromHtml(hex);
+            const double ratio = 0.32;
+            var r = (int)Math.Round(c.R + ((255 - c.R) * ratio));
+            var g = (int)Math.Round(c.G + ((255 - c.G) * ratio));
+            var b = (int)Math.Round(c.B + ((255 - c.B) * ratio));
+            return $"#{r:X2}{g:X2}{b:X2}";
+        }
+        catch
+        {
+            return hex;
+        }
+    }
+
+    private static string NormalizeColor(string? input, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return fallback;
+        }
+        var value = input.Trim();
+        if (!value.StartsWith('#'))
+        {
+            value = "#" + value;
+        }
+        return value.Length == 7 || value.Length == 9 ? value : fallback;
+    }
+
+    /// <summary>
     /// 读注册表判断系统是否为深色模式（不依赖 MudThemeProvider）
     /// </summary>
     private static bool IsSystemDarkMode()
@@ -176,23 +305,15 @@ public partial class MainLayout
         }
     }
 
-    private void InitializeEventBinding()
-    {
-        if (_isInitialized)
-        {
-            return;
-        }
-        _isInitialized = true;
-
-        ThemeSwitchService.OnThemeChanged += async theme =>
-        {
-            await SwitchThemeAsync(theme);
-        };
-    }
-
     private void MouseDown()
     {
         TitleBarService.DragHandler.DragMove();
     }
 
+    public void Dispose()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        ThemeSwitchService.OnThemeChanged -= OnThemeChanged;
+        UiSettingsService.Changed -= OnUiSettingsChanged;
+    }
 }

@@ -26,6 +26,11 @@ internal class GlobalLockService : IGlobalLockService
     private CancellationTokenSource? _cts;
     private CancellationTokenSource? _powerActionCts;
     private PowerManager _powerManager;
+
+    /// <summary>
+    /// 锁定前的外观。套用预设时记下原值，解锁后还原，保证设置页显示的还是用户正在编辑的那套
+    /// </summary>
+    private LockAppearance? _savedAppearance;
     public GlobalLockService(ILogger logger, AppSettings appSettings, UserActivityMonitor activityMonitor, HotkeyHook hotkeyHook, TaskManagerHook taskManagerHook, MouseHook mouseHook, SystemKeyHook systemKeyHook, IServiceProvider serviceProvider, IWindowsMessageBox messageBox, IStringLocalizer<Lang> lang, PopupService popupService, PowerManager powerManager)
     {
         _logger = logger;
@@ -169,7 +174,7 @@ internal class GlobalLockService : IGlobalLockService
         }
     }
 
-    public void Lock()
+    public void Lock(string? presetId = null)
     {
         if (_isWindowsLocked && _appSettings.IsUnlockWhenWindowsLock)
         {
@@ -183,11 +188,21 @@ internal class GlobalLockService : IGlobalLockService
             return;
         }
 
+        // 套用本次锁定的预设外观。先记下当前外观，解锁后还原
+        var preset = _appSettings.ResolveLockPreset(presetId);
+        if (preset != null)
+        {
+            _savedAppearance ??= _appSettings.CaptureAppearance();
+            _appSettings.ApplyAppearance(preset.Appearance);
+            _logger.Info($"全局锁定 -> 套用预设：{preset.Name}（{preset.Id}）");
+        }
+
         _screenLockService = _serviceProvider.GetRequiredKeyedService<IScreenLockService>(_appSettings.ScreenUnlockMethod);
 
         if (!_screenLockService.Lock(_appSettings.LockAnimation))
         {
             _logger.Info("全局锁定 -> 屏幕锁定失败");
+            RestoreAppearance();
             return;
         }
 
@@ -219,9 +234,11 @@ internal class GlobalLockService : IGlobalLockService
             _logger.Info("全局锁定 -> 允许快捷键解锁，准备放行快捷键");
             if (_appSettings.IsUnlockUseLockHotkey)
             {
-                if (_appSettings.LockHotkey != null)
+                // 多组锁屏快捷键都要放行，才能被热键钩子收到
+                var lockHotkeys = _appSettings.ParsedLockHotkeys;
+                if (lockHotkeys.Count > 0)
                 {
-                    _systemKeyHook.SetIgnoreHotkey(_appSettings.LockHotkey);
+                    _systemKeyHook.SetIgnoreHotkeys(lockHotkeys);
                 }
             }
             else
@@ -310,7 +327,7 @@ internal class GlobalLockService : IGlobalLockService
         {
             if (_appSettings.IsUnlockUseLockHotkey)
             {
-                if (_appSettings.LockHotkey == null)
+                if (!_appSettings.HasAnyLockHotkey)
                 {
                     error = _lang["LockHotkeyUndefined"];
                     return false;
@@ -343,6 +360,8 @@ internal class GlobalLockService : IGlobalLockService
     public void Unlock()
     {
         _screenLockService!.Unlock();
+        // 窗口已经关了，把预设临时覆盖掉的外观还原回用户正在编辑的那套
+        RestoreAppearance();
         SystemUnlock();
 
         if (_powerActionCts != null)
@@ -353,6 +372,21 @@ internal class GlobalLockService : IGlobalLockService
         }
         IsLocked = false;
 
+    }
+
+    /// <summary>
+    /// 还原锁定前的外观（没套预设时什么都不做）
+    /// </summary>
+    private void RestoreAppearance()
+    {
+        if (_savedAppearance == null)
+        {
+            return;
+        }
+
+        _appSettings.ApplyAppearance(_savedAppearance);
+        _savedAppearance = null;
+        _logger.Info("全局锁定 -> 已还原锁定前的外观");
     }
 
     public void UpdateAutoLockSettings()

@@ -4,6 +4,7 @@
 @inject HotkeyHook HotkeyHook
 @inject ISnackbar Snackbar
 @inject ILogger Logger
+@inject IDialogService DialogService
 
 <MudDialog>
     <TitleContent>
@@ -26,23 +27,42 @@
         <MudDivider Class="my-4" />
 
         <MudText Typo="Typo.subtitle2" Class="mb-1">@(Lang["HotkeyGuideLayers"])</MudText>
-        <MudText Typo="Typo.caption" Class="input-tip mb-2">@(Lang["HotkeyGuideLayersTip"])</MudText>
+        <MudText Typo="Typo.caption" Class="input-tip mb-2">@(Lang["HotkeyGuideAppearanceTip"])</MudText>
 
-        <WinSwitch Value="@AppSettings.LockBlurEnabled"
-                   ValueChanged="@((bool v) => { AppSettings.LockBlurEnabled = v; Save(); })"
-                   Label="@(Lang["BlurEnabled"])" />
+        <MudSelect T="string"
+                   Dense="true"
+                   Variant="Variant.Outlined"
+                   Margin="Margin.Dense"
+                   Label="@(Lang["HotkeyGuideAppearance"])"
+                   Value="@_appearanceChoice"
+                   ValueChanged="AppearanceChoiceChanged"
+                   Style="width:280px; max-width:100%;">
+            <MudSelectItem Value="@CustomChoice">@(Lang["HotkeyGuideCustom"])</MudSelectItem>
+            @foreach (var preset in AppearancePresets)
+            {
+                <MudSelectItem Value="@preset.Id">@LockPresets.DisplayName(preset, Lang)</MudSelectItem>
+            }
+        </MudSelect>
 
-        <WinSwitch Value="@AppSettings.LockMaskEnabled"
-                   ValueChanged="@((bool v) => { AppSettings.LockMaskEnabled = v; Save(); })"
-                   Label="@(Lang["MaskEnabled"])" />
+        @if (_appearanceChoice == CustomChoice)
+        {
+            <div class="mt-3">
+                <WinSwitch Value="@AppSettings.LockBlurEnabled"
+                           ValueChanged="@((bool v) => SetLayer(0, v))"
+                           Label="@(Lang["BlurEnabled"])" />
+                <WinSwitch Value="@AppSettings.LockMaskEnabled"
+                           ValueChanged="@((bool v) => SetLayer(1, v))"
+                           Label="@(Lang["MaskEnabled"])" />
+                <WinSwitch Value="@AppSettings.LockClockEnabled"
+                           ValueChanged="@((bool v) => SetLayer(2, v))"
+                           Label="@(Lang["ClockEnabled"])" />
+                <MudText Typo="Typo.caption" Class="input-tip mt-2">@(Lang["HotkeyGuideLayersTip"])</MudText>
+            </div>
+        }
 
-        <WinSwitch Value="@AppSettings.LockClockEnabled"
-                   ValueChanged="@((bool v) => { AppSettings.LockClockEnabled = v; Save(); })"
-                   Label="@(Lang["ClockEnabled"])" />
-
-        <div class="mt-1">
+        <div class="mt-3">
             <WinSwitch Value="@AppSettings.LockDisableTaskManager"
-                       ValueChanged="@((bool v) => { AppSettings.LockDisableTaskManager = v; Save(); })"
+                       ValueChanged="DisableTaskManagerChanged"
                        Label="@(Lang["DisableTaskManager"])" />
             <MudText Typo="Typo.caption" Class="input-tip ml-7">@(Lang["DisableTaskManagerRemark"])</MudText>
         </div>
@@ -64,6 +84,93 @@
     private IMudDialogInstance MudDialog { get; set; } = null!;
 
     /// <summary>
+    /// 外观下拉里「自定义」选项的值（预设 Id 不会撞上）
+    /// </summary>
+    private const string CustomChoice = "__custom__";
+
+    private string _appearanceChoice = CustomChoice;
+
+    /// <summary>
+    /// 可选预设：排除「编辑中」（它就对应这里的「自定义」）
+    /// </summary>
+    private IEnumerable<LockPreset> AppearancePresets =>
+        AppSettings.LockPresets.Where(x => x.Id != LockPresets.EditingId);
+
+    protected override void OnInitialized()
+    {
+        var preferred = AppSettings.PreferredPresetId;
+        var preset = AppSettings.LockPresets.FirstOrDefault(x => x.Id == preferred && x.Id != LockPresets.EditingId);
+        _appearanceChoice = preset?.Id ?? CustomChoice;
+    }
+
+    /// <summary>
+    /// 外观选择：选预设 → 设为首选（锁定时用这套）；选「自定义」→ 把当前外观存进「编辑中」并设为首选
+    /// </summary>
+    private void AppearanceChoiceChanged(string choice)
+    {
+        _appearanceChoice = choice;
+        if (choice == CustomChoice)
+        {
+            AppSettings.SaveEditingPreset();
+        }
+        else
+        {
+            AppSettings.PreferredPresetId = choice;
+        }
+        Save();
+    }
+
+    /// <summary>
+    /// 自定义外观的三个开关（0 模糊 / 1 遮罩 / 2 时钟）：改完同步写进「编辑中」预设并设为首选
+    /// </summary>
+    private void SetLayer(int layer, bool value)
+    {
+        switch (layer)
+        {
+            case 0:
+                AppSettings.LockBlurEnabled = value;
+                break;
+            case 1:
+                AppSettings.LockMaskEnabled = value;
+                break;
+            default:
+                AppSettings.LockClockEnabled = value;
+                break;
+        }
+        AppSettings.SaveEditingPreset();
+        Save();
+    }
+
+    /// <summary>
+    /// 屏蔽任务管理器会改注册表策略，可能被安全软件拦截：开启前先二次确认
+    /// </summary>
+    private async Task DisableTaskManagerChanged(bool value)
+    {
+        if (!value)
+        {
+            AppSettings.LockDisableTaskManager = false;
+            Save();
+            return;
+        }
+
+        var options = new DialogOptions { NoHeader = true, CloseOnEscapeKey = true, BackgroundClass = "dialog-backdrop-filter" };
+        bool? confirmed = await DialogService.ShowMessageBox(
+            Lang["DisableTaskManagerConfirmTitle"],
+            Lang["DisableTaskManagerConfirmBody"],
+            options: options,
+            yesText: Lang["Save"],
+            cancelText: Lang["Cancel"]);
+        if (confirmed != true)
+        {
+            StateHasChanged();
+            return;
+        }
+
+        AppSettings.LockDisableTaskManager = true;
+        Save();
+    }
+
+    /// <summary>
     /// 录到新快捷键就立刻落盘并注册，关掉对话框前就已经生效
     /// </summary>
     private Task SetHotkey(string hotkey)
@@ -75,20 +182,14 @@
             return Task.CompletedTask;
         }
 
+        // 写进第一组（LockHotkeyString 的 setter 会落到 LockHotkeys[0]）
         AppSettings.LockHotkeyString = hotkey;
         Save();
 
-        try
+        var failures = LockHotkeys.RegisterAll(HotkeyHook, AppSettings, Logger);
+        if (failures.Count > 0)
         {
-            if (AppSettings.LockHotkey != null)
-            {
-                HotkeyHook.Register((int)HotkeyType.Lock, AppSettings.LockHotkey);
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.Error("引导页注册锁屏热键失败", ex);
-            Snackbar.Add($"{Lang["ExRegistFailed"]}{ex.Message}", Severity.Error);
+            Snackbar.Add($"{Lang["ExRegistFailed"]}{failures[0].Error.Message}", Severity.Error);
             return Task.CompletedTask;
         }
 
@@ -100,13 +201,15 @@
     {
         AppSettings.LockHotkeyString = "";
         Save();
-        HotkeyHook.Unregister((int)HotkeyType.Lock);
+        LockHotkeys.UnregisterAll(HotkeyHook);
         return Task.CompletedTask;
     }
 
     private void Save()
     {
         AppSettingsProvider.SaveSettings(AppSettings);
+        // 引导弹窗不是设置页的子组件，存完要主动通知：否则设置页要等下一次操作（如点「添加一组快捷键」）才重新渲染
+        AppSettings.NotifyChanged();
     }
 
     private void Close()

@@ -124,7 +124,7 @@ public partial class UnlockSettings
     private Task SetUnlockHotkey(string hotkey)
     {
         // 检查快捷键是否与锁屏快捷键相同
-        if (hotkey.IsNotEmpty() && hotkey == AppSettings.LockHotkeyString)
+        if (hotkey.IsNotEmpty() && AppSettings.LockHotkeys.Any(b => b.HotkeyString == hotkey))
         {
             Snackbar.Add(Lang["HotkeyDuplicateError"], Severity.Error);
             return Task.CompletedTask;

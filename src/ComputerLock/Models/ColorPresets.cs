@@ -49,7 +49,10 @@ public sealed class ColorPreset
     public IReadOnlyList<ColorStop> Stops => _stops ??= Parse(RawStops);
 
     /// <summary>
-    /// 给 CSS 用的渐变串（设置界面的预览条）
+    /// 给 CSS 用的渐变串（设置界面的预览条）。
+    /// 会流动的色块是按这个渐变循环平铺的：如果首色和尾色不同（比如「类似色」从蓝紫到红），
+    /// 平铺接缝处就会出现一道硬断层。这里对会流动的配色把色标做成「正着走一遍再倒着走回来」，
+    /// 首尾同色，循环起来就没有接缝了。
     /// </summary>
     public string CssGradient
     {
@@ -57,9 +60,23 @@ public sealed class ColorPreset
         {
             // 预览按实际渲染亮度显示（略提亮，否则暗色预设看起来就是一片黑）
             var factor = Math.Min(1d, Brightness * 1.6);
-            var parts = Stops.Select(s =>
+            if (PeriodSeconds > 0 && Stops.Count > 1)
+            {
+                // 正着走到尾色，再倒着走回开头（首色要放在最后一个色标上，首尾才同色）
+                var loop = new List<ColorStop>(Stops);
+                for (var i = Stops.Count - 2; i >= 0; i--)
+                {
+                    loop.Add(Stops[i]);
+                }
+                var count = loop.Count;
+                var parts = loop.Select((s, i) =>
+                    $"#{ToRgb(s.Hex, factor)} {(i * 100d / (count - 1)).ToString("0.##", CultureInfo.InvariantCulture)}%");
+                return $"linear-gradient(90deg, {string.Join(", ", parts)})";
+            }
+
+            var staticParts = Stops.Select(s =>
                 $"#{ToRgb(s.Hex, factor)} {(s.Offset * 100).ToString("0.#", CultureInfo.InvariantCulture)}%");
-            return $"linear-gradient(90deg, {string.Join(", ", parts)})";
+            return $"linear-gradient(90deg, {string.Join(", ", staticParts)})";
         }
     }
 
@@ -122,6 +139,8 @@ public static class ColorPresets
             "0:FFD24A 55:FF8A3D 120:00C2B8 190:2F7BE8 255:7BE0FF"),
         new("bg-peach", "桃紫", "Peach Lilac", 50, 1.00,
             "0:FFB08A 55:F2A8D0 125:C9B6F2 195:FFE9DC 255:A8C4F5"),
+        new("bg-analog", "类似色", "Analogous", 40, 1.00,
+            "0:2600FF 63:5600FF 127:8B00FF 191:C40075 255:FF0000"),
         new("bg-black", "纯黑", "Pure Black", 0, 1,
             "0:000000 255:000000"),
         new("bg-graphite", "石墨", "Graphite", 0, 1,

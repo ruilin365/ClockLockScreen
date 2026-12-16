@@ -8,9 +8,9 @@
 		<AssemblyTitle>时钟锁屏</AssemblyTitle>
 		<FileDescription>时钟锁屏 - 离开电脑时不让别人误操作的翻页时钟锁屏</FileDescription>
 		<AssemblyName>ClockLockScreen</AssemblyName>
-		<Version>0.8.11</Version>
-		<FileVersion>0.8.11.0</FileVersion>
-		<AssemblyVersion>0.8.11.0</AssemblyVersion>
+		<Version>0.9.0</Version>
+		<FileVersion>0.9.0.0</FileVersion>
+		<AssemblyVersion>0.9.0.0</AssemblyVersion>
 		<OutputType>WinExe</OutputType>
 		<TargetFramework>net8.0-windows</TargetFramework>
 		<Nullable>enable</Nullable>
@@ -21,6 +21,8 @@
 		<ApplicationIcon>icon.ico</ApplicationIcon>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<PublishSingleFile>true</PublishSingleFile>
+		<!-- WebView2Loader.dll 是原生库，单文件发布必须自解压进包，否则 exe 放到新目录会闪退 -->
+		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -36,6 +38,8 @@
 
 	<ItemGroup>
 		<Resource Include="icon.ico" />
+		<!-- 托盘图标：白色线条版（透明底），深色任务栏上可见 -->
+		<Resource Include="tray.ico" />
 		<!--
 			翻页时钟预设字体，全部为 SIL Open Font License 授权，可随程序分发。
 			以文件形式随包发布到 fonts/ 目录（WPF 用 Fonts.GetFontFamilies 从文件加载，

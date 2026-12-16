@@ -4,6 +4,12 @@ using System.Text.Json;
 namespace ComputerLock.Configuration;
 public class AppSettingsProvider(IStringLocalizer<Lang> lang)
 {
+    /// <summary>
+    /// 重置设置后置位：退出过程中的窗口尺寸保存（Window_Closing → SaveWindowSize → SaveSettings）
+    /// 等任何落盘一律忽略，否则刚删掉的 config.json 会被内存里的旧设置原样写回，重置等于没做。
+    /// </summary>
+    private bool _suppressSave;
+
     public AppSettings LoadSettings()
     {
         if (!File.Exists(AppBase.ConfigPath))
@@ -66,6 +72,43 @@ public class AppSettingsProvider(IStringLocalizer<Lang> lang)
             }
 #pragma warning restore CS0618
 
+            // 顶部呼吸条默认改成「类似色 + 动态渐变」。全屏遮罩仍然是默认单色，不在这里动。
+            if (!appSettings.AnalogDefaultApplied)
+            {
+                appSettings.BreathingPreset = "ind-analog";
+                appSettings.BreathingColor1 = "#2600FF";
+                appSettings.BreathingColor2 = "#FF0000";
+                appSettings.BreathingAnimated = true;
+                Models.LockPresets.RefreshBuiltinAppearances(appSettings);
+                appSettings.SaveEditingPreset();
+                migrated = true;
+            }
+
+            // 默认全屏效果改回「纯黑单色」：上一次改动把遮罩默认设成了类似色渐变，
+            // 这里把老配置里的遮罩改回单色，并把两个出厂预设刷新成新默认（呼吸条保持类似色 + 动态）。
+            if (!appSettings.SolidMaskDefaultApplied)
+            {
+                appSettings.MaskFillMode = ClockBackgroundMode.Solid;
+                appSettings.MaskPreset = "bg-black";
+                appSettings.MaskColor1 = "#000000";
+                appSettings.MaskColor2 = "#000000";
+                Models.LockPresets.RefreshBuiltinAppearances(appSettings);
+                appSettings.SaveEditingPreset();
+                migrated = true;
+            }
+
+            // 新界面默认：液态玻璃极致档、悬浮底栏。旧配置（以及调试期间被写成关闭的）迁移一次。
+            if (!appSettings.UiDefaultsApplied)
+            {
+                appSettings.LiquidGlass = LiquidGlassMode.Ultra;
+                appSettings.NavigationBarStyle = NavigationBarStyle.Floating;
+                if (string.IsNullOrWhiteSpace(appSettings.AccentColor))
+                {
+                    appSettings.AccentColor = "#0078D4";
+                }
+                migrated = true;
+            }
+
             // 注意：SaveSettings 会把两个标记都置 true，所以必须在两段判断都跑完之后再落盘
             if (migrated)
             {
@@ -82,11 +125,19 @@ public class AppSettingsProvider(IStringLocalizer<Lang> lang)
 
     public void SaveSettings(AppSettings settings)
     {
+        if (_suppressSave)
+        {
+            return;
+        }
+
         // 只要落过盘，就认为默认值迁移已经是用户的选择，不再自动改回来
         settings.DefaultBackgroundApplied = true;
         settings.DefaultFontApplied = true;
         settings.SplitLockLayersApplied = true;
         settings.MaskFillMigrated = true;
+        settings.AnalogDefaultApplied = true;
+        settings.SolidMaskDefaultApplied = true;
+        settings.UiDefaultsApplied = true;
 
         var directory = Path.GetDirectoryName(AppBase.ConfigPath) ?? throw new ArgumentException(lang["ConfigFilePathError"]);
         if (!Directory.Exists(directory))
@@ -169,6 +220,9 @@ public class AppSettingsProvider(IStringLocalizer<Lang> lang)
 
     public void RemoveSettings()
     {
+        // 先封住保存，再删文件：随后 Restart 会触发 Window_Closing → SaveWindowSize，
+        // 不封的话旧配置（含 HotkeyGuideShown、预设、主题等）会被立刻写回去。
+        _suppressSave = true;
         if (File.Exists(AppBase.ConfigPath))
         {
             File.Delete(AppBase.ConfigPath);

@@ -20,12 +20,18 @@ public partial class LockSettings : IDisposable
     [Inject]
     private ISnackbar Snackbar { get; set; } = null!;
 
+    [Inject]
+    private IDialogService DialogService { get; set; } = null!;
+
 
     [Inject]
     private IGlobalLockService GlobalLockService { get; set; } = null!;
 
     [Inject]
     private HotkeyHook HotkeyHook { get; set; } = null!;
+
+    [Inject]
+    private HotkeyTools HotkeyTools { get; set; } = null!;
 
     [Inject]
     private ILogger Logger { get; set; } = null!;
@@ -45,6 +51,16 @@ public partial class LockSettings : IDisposable
         base.OnInitialized();
         _isPreviewing = LockPreview.IsRunning;
         LockPreview.Stopped += OnPreviewStopped;
+        // 首次引导弹窗里改了快捷键 / 外观预设，也要立刻反映到本页
+        AppSettings.Changed += OnAppSettingsChanged;
+    }
+
+    /// <summary>
+    /// 当前页面以外的改动（首次引导等）→ 刷新界面
+    /// </summary>
+    private void OnAppSettingsChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
     }
 
     /// <summary>
@@ -96,8 +112,16 @@ public partial class LockSettings : IDisposable
         _lockTipsMessageEdit = false;
     }
 
-    private void SaveSettings()
+    /// <param name="appearance">
+    /// 是否改的是「显示与交互」里的外观。是的话先把当前外观覆盖保存到「编辑中」预设并设为首选，
+    /// 这样改完立刻按快捷键试用/等自动锁定，看到的就是正在编辑的效果。
+    /// </param>
+    private void SaveSettings(bool appearance = false)
     {
+        if (appearance)
+        {
+            AppSettings.SaveEditingPreset();
+        }
         AppSettingsProvider.SaveSettings(AppSettings);
         // 预览开着的时候，改一项就立刻反映到画面上
         LockPreview.Refresh(AppSettings);
@@ -107,9 +131,11 @@ public partial class LockSettings : IDisposable
     /// <summary>
     /// 拖动滑块时用：数值实时更新，但预览限流刷新、落盘防抖，
     /// 否则每一像素都重建一次渐变背景，画面反而卡。
+    /// 滑块都长在「显示与交互」里，所以这里同样要同步「编辑中」预设。
     /// </summary>
     private void SaveSettingsLive()
     {
+        AppSettings.SaveEditingPreset();
         var now = DateTime.UtcNow;
         if ((now - _lastPreviewRefresh).TotalMilliseconds >= 50)
         {
@@ -157,6 +183,7 @@ public partial class LockSettings : IDisposable
     public void Dispose()
     {
         LockPreview.Stopped -= OnPreviewStopped;
+        AppSettings.Changed -= OnAppSettingsChanged;
 
         // 还在防抖窗口里就离开页面的话，补一次落盘，别把最后一次拖动丢了
         if (_persistCts is { IsCancellationRequested: false })
@@ -179,7 +206,7 @@ public partial class LockSettings : IDisposable
     private void ResetAppearanceToDefault()
     {
         AppSettings.ResetAppearance();
-        SaveSettings();
+        SaveSettings(true);
         StateHasChanged();
         Snackbar.Add(Lang["ResetAppearanceDone"], Severity.Success);
     }
@@ -190,7 +217,7 @@ public partial class LockSettings : IDisposable
     private void BlurModeChanged(LockBlurMode mode)
     {
         AppSettings.LockBlurMode = mode;
-        SaveSettings();
+        SaveSettings(true);
     }
 
     /// <summary>
@@ -216,7 +243,7 @@ public partial class LockSettings : IDisposable
     private void ClockFontChanged(string fontId)
     {
         AppSettings.ClockFontId = fontId;
-        SaveSettings();
+        SaveSettings(true);
     }
 
     /// <summary>
@@ -257,7 +284,7 @@ public partial class LockSettings : IDisposable
             AppSettings.ClockCustomFontPath = saved;
             AppSettings.ClockCustomFontName = family;
             AppSettings.ClockFontId = ClockFonts.CustomId;
-            SaveSettings();
+            SaveSettings(true);
             Snackbar.Add($"{Lang["ClockFontImportOk"]}：{family}", Severity.Success);
         }
         catch (Exception ex)
@@ -278,7 +305,7 @@ public partial class LockSettings : IDisposable
             ApplyMaskPreset(ColorPresets.Find(ColorPresets.Background, "bg-aurora") ?? ColorPresets.Background[0]);
             return;
         }
-        SaveSettings();
+        SaveSettings(true);
     }
 
     #region 遮罩配色
@@ -289,7 +316,7 @@ public partial class LockSettings : IDisposable
         // 同时把首尾色写进自定义槽，切到自定义时有个合理的起点
         AppSettings.MaskColor1 = preset.Stops[0].Hex;
         AppSettings.MaskColor2 = preset.Stops[^1].Hex;
-        SaveSettings();
+        SaveSettings(true);
     }
 
     private void MaskColor1Changed(ChangeEventArgs args)
@@ -300,7 +327,7 @@ public partial class LockSettings : IDisposable
         }
         AppSettings.MaskColor1 = NormalizeColor(value);
         AppSettings.MaskPreset = "";   // 手改过颜色就不再算预设
-        SaveSettings();
+        SaveSettings(true);
     }
 
     private void MaskColor2Changed(ChangeEventArgs args)
@@ -311,7 +338,7 @@ public partial class LockSettings : IDisposable
         }
         AppSettings.MaskColor2 = NormalizeColor(value);
         AppSettings.MaskPreset = "";
-        SaveSettings();
+        SaveSettings(true);
     }
 
     private void SwapMaskColors()
@@ -319,7 +346,7 @@ public partial class LockSettings : IDisposable
         (AppSettings.MaskColor1, AppSettings.MaskColor2) =
             (AppSettings.MaskColor2, AppSettings.MaskColor1);
         AppSettings.MaskPreset = "";
-        SaveSettings();
+        SaveSettings(true);
     }
 
     #endregion
@@ -331,7 +358,7 @@ public partial class LockSettings : IDisposable
         AppSettings.BreathingPreset = preset.Id;
         AppSettings.BreathingColor1 = preset.Stops[0].Hex;
         AppSettings.BreathingColor2 = preset.Stops[^1].Hex;
-        SaveSettings();
+        SaveSettings(true);
     }
 
     private void BreathingColor1Changed(ChangeEventArgs args)
@@ -342,7 +369,7 @@ public partial class LockSettings : IDisposable
         }
         AppSettings.BreathingColor1 = NormalizeColor(value);
         AppSettings.BreathingPreset = "";
-        SaveSettings();
+        SaveSettings(true);
     }
 
     private void BreathingColor2Changed(ChangeEventArgs args)
@@ -353,7 +380,7 @@ public partial class LockSettings : IDisposable
         }
         AppSettings.BreathingColor2 = NormalizeColor(value);
         AppSettings.BreathingPreset = "";
-        SaveSettings();
+        SaveSettings(true);
     }
 
     private void SwapBreathingColors()
@@ -361,7 +388,7 @@ public partial class LockSettings : IDisposable
         (AppSettings.BreathingColor1, AppSettings.BreathingColor2) =
             (AppSettings.BreathingColor2, AppSettings.BreathingColor1);
         AppSettings.BreathingPreset = "";
-        SaveSettings();
+        SaveSettings(true);
     }
 
     #endregion
@@ -375,7 +402,7 @@ public partial class LockSettings : IDisposable
     private void LockStatusDisplayChanged(LockStatusDisplay lockStatusDisplay)
     {
         AppSettings.LockStatusDisplay = lockStatusDisplay;
-        SaveSettings();
+        SaveSettings(true);
     }
 
     private void AutoLockChanged(int autoLockMinute)
@@ -384,8 +411,57 @@ public partial class LockSettings : IDisposable
         SaveSettings();
         GlobalLockService.UpdateAutoLockSettings();
     }
-    private Task SetLockHotkey(string hotkey)
+    #region 锁屏快捷键组
+
+    private void AddBinding()
     {
+        if (AppSettings.LockHotkeys.Count >= LockHotkeys.MaxGroups)
+        {
+            return;
+        }
+
+        AppSettings.LockHotkeys.Add(new LockHotkeyBinding());
+        SaveSettings();
+        StateHasChanged();
+    }
+
+    private async Task RemoveBindingAsync(int index)
+    {
+        if (index < 0 || index >= AppSettings.LockHotkeys.Count)
+        {
+            return;
+        }
+
+        var binding = AppSettings.LockHotkeys[index];
+        var display = binding.HotkeyString.IsNotEmpty()
+            ? HotkeyTools.StringKeyToDisplay(binding.HotkeyString)
+            : Lang["LockHotkeyNotSet"];
+        var options = new DialogOptions { NoHeader = true, CloseOnEscapeKey = false, BackdropClick = false, BackgroundClass = "dialog-backdrop-filter" };
+        bool? result = await DialogService.ShowMessageBox(
+            "",
+            string.Format(Lang["LockHotkeyRemoveConfirm"], display),
+            options: options,
+            yesText: Lang["Delete"],
+            cancelText: Lang["Cancel"]);
+        if (result != true)
+        {
+            return;
+        }
+
+        AppSettings.LockHotkeys.RemoveAt(index);
+        SaveSettings();
+        // 组索引变了，id 跟着变，必须整体重注册
+        RegisterLockHotkeys();
+        StateHasChanged();
+    }
+
+    private Task SetBindingHotkey(int index, string hotkey)
+    {
+        if (index < 0 || index >= AppSettings.LockHotkeys.Count)
+        {
+            return Task.CompletedTask;
+        }
+
         // 检查快捷键是否与解锁快捷键相同
         if (hotkey.IsNotEmpty() && hotkey == AppSettings.UnlockHotkeyString)
         {
@@ -393,49 +469,188 @@ public partial class LockSettings : IDisposable
             return Task.CompletedTask;
         }
 
-        AppSettings.LockHotkeyString = hotkey;
-        SaveSettings();
-        RegisterLockHotkey();
-        return Task.CompletedTask;
-    }
-    private Task ClearLockHotkey()
-    {
-        AppSettings.LockHotkeyString = "";
-        SaveSettings();
-        UnregisterLockHotkey();
-        return Task.CompletedTask;
-    }
-
-
-    public void RegisterLockHotkey()
-    {
-        try
+        // 同一把快捷键不能绑两组
+        if (hotkey.IsNotEmpty()
+            && AppSettings.LockHotkeys.Where((_, i) => i != index).Any(b => b.HotkeyString == hotkey))
         {
-            if (AppSettings.LockHotkey != null)
+            Snackbar.Add(Lang["HotkeyDuplicateInGroup"], Severity.Error);
+            return Task.CompletedTask;
+        }
+
+        AppSettings.LockHotkeys[index].HotkeyString = hotkey;
+        SaveSettings();
+        RegisterLockHotkeys();
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private void ClearBindingHotkey(int index)
+    {
+        if (index < 0 || index >= AppSettings.LockHotkeys.Count)
+        {
+            return;
+        }
+
+        AppSettings.LockHotkeys[index].HotkeyString = "";
+        SaveSettings();
+        RegisterLockHotkeys();
+        StateHasChanged();
+    }
+
+    private void ChangeBindingPreset(int index, string presetId)
+    {
+        if (index < 0 || index >= AppSettings.LockHotkeys.Count)
+        {
+            return;
+        }
+
+        // 热键没变，只是换预设，不需要重新注册
+        AppSettings.LockHotkeys[index].PresetId = presetId ?? "";
+        SaveSettings();
+    }
+
+    public void RegisterLockHotkeys()
+    {
+        var failures = LockHotkeys.RegisterAll(HotkeyHook, AppSettings, Logger);
+        foreach (var failure in failures)
+        {
+            Snackbar.Add($"{Lang["ExRegistFailed"]}{failure.Error.Message}", Severity.Error);
+        }
+    }
+
+    #endregion
+
+    #region 预设
+
+    private async Task SaveCurrentAsPreset()
+    {
+        var defaultName = NextCustomPresetName();
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.ExtraSmall,
+            FullWidth = true
+        };
+        var parameters = new DialogParameters
+        {
+            { "DefaultName", defaultName }
+        };
+
+        var dialog = await DialogService.ShowAsync<PresetNameDialog>("", parameters, options);
+        var result = await dialog.Result;
+        if (result == null || result.Canceled)
+        {
+            return;
+        }
+
+        var name = (result.Data?.ToString() ?? "").Trim();
+        if (name.IsEmpty())
+        {
+            name = defaultName;
+        }
+
+        var existing = AppSettings.LockPresets.FirstOrDefault(x => x.Name == name);
+        if (existing != null)
+        {
+            existing.Appearance = AppSettings.CaptureAppearance();
+            Snackbar.Add(Lang["PresetOverwritten"], Severity.Success);
+        }
+        else
+        {
+            AppSettings.LockPresets.Add(new LockPreset
             {
-                Logger.Info("注册锁屏热键");
-                HotkeyHook.Register((int)HotkeyType.Lock, AppSettings.LockHotkey);
-            }
+                Id = Guid.NewGuid().ToString("N"),
+                Name = name,
+                Appearance = AppSettings.CaptureAppearance()
+            });
+            Snackbar.Add(Lang["PresetSaved"], Severity.Success);
         }
-        catch (Exception ex)
-        {
-            Logger.Error($"绑定锁屏热键失败", ex);
-            Snackbar.Add($"{Lang["ExRegistFailed"]}{ex.Message}", Severity.Error);
-        }
+
+        SaveSettings();
+        StateHasChanged();
     }
-    public void UnregisterLockHotkey()
+
+    /// <summary>
+    /// 默认名字：自定义1、自定义2……取第一个没被占用的编号
+    /// </summary>
+    private string NextCustomPresetName()
     {
-        try
+        var prefix = Lang["PresetCustomPrefix"];
+        var n = 1;
+        while (AppSettings.LockPresets.Any(p => p.Name == $"{prefix}{n}"))
         {
-            Logger.Info("释放锁屏热键");
-            HotkeyHook.Unregister((int)HotkeyType.Lock);
+            n++;
         }
-        catch (Exception ex)
-        {
-            Logger.Error($"释放锁屏热键失败", ex);
-            //MessageBoxUtils.ShowError($"取消快捷键失败：{ex.Message}");
-        }
+        return $"{prefix}{n}";
     }
+
+    /// <summary>
+    /// 屏蔽任务管理器会改注册表策略，可能被安全软件拦截：开启前先二次确认
+    /// </summary>
+    private async Task DisableTaskManagerChanged(bool value)
+    {
+        if (!value)
+        {
+            AppSettings.LockDisableTaskManager = false;
+            SaveSettings();
+            return;
+        }
+
+        var options = new DialogOptions { NoHeader = true, CloseOnEscapeKey = true, BackgroundClass = "dialog-backdrop-filter" };
+        bool? confirmed = await DialogService.ShowMessageBox(
+            Lang["DisableTaskManagerConfirmTitle"],
+            Lang["DisableTaskManagerConfirmBody"],
+            options: options,
+            yesText: Lang["Save"],
+            cancelText: Lang["Cancel"]);
+        if (confirmed != true)
+        {
+            StateHasChanged();
+            return;
+        }
+
+        AppSettings.LockDisableTaskManager = true;
+        SaveSettings();
+    }
+
+    private void SetPreferredPreset(string presetId)
+    {
+        AppSettings.PreferredPresetId = presetId;
+        SaveSettings();
+        Snackbar.Add(Lang["PresetPreferredDone"], Severity.Success);
+        StateHasChanged();
+    }
+
+    private void DeletePreset(string presetId)
+    {
+        // 「编辑中」是自动维护的，不参与删除
+        if (presetId == LockPresets.EditingId)
+        {
+            return;
+        }
+        var preset = AppSettings.LockPresets.FirstOrDefault(x => x.Id == presetId);
+        if (preset == null)
+        {
+            return;
+        }
+
+        AppSettings.LockPresets.Remove(preset);
+
+        // 首选和快捷键如果引用的是它，退回「跟随首选/当前外观」
+        if (AppSettings.PreferredPresetId == presetId)
+        {
+            AppSettings.PreferredPresetId = "";
+        }
+        foreach (var binding in AppSettings.LockHotkeys.Where(b => b.PresetId == presetId))
+        {
+            binding.PresetId = "";
+        }
+
+        SaveSettings();
+        Snackbar.Add(Lang["PresetDeleted"], Severity.Success);
+        StateHasChanged();
+    }
+
+    #endregion
 
     private void AutoPowerChanged(int autoPowerMinute)
     {

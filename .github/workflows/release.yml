@@ -32,6 +32,23 @@ jobs:
         uses: olegtarasov/get-tag@v2.1.4
         id: tagName
 
+      # publish 不会把 res\*.ttf 和 WebView2Loader.dll 带进输出目录，缺了字体全回落、缺了 dll 会闪退。
+      # 发版包必须补齐（与本地发布流程一致）。
+      - name: Prepare runtime files
+        shell: pwsh
+        run: |
+          $root = "${{ github.workspace }}\src\ComputerLock"
+          $publish = "$root\bin\Release\net8.0-windows\win-x64\publish"
+          $fonts = Join-Path $publish "fonts"
+          New-Item -ItemType Directory -Force -Path $fonts | Out-Null
+          Copy-Item "$root\res\*.ttf" $fonts -Force
+          Copy-Item "$root\res\FONT-LICENSE.txt" $fonts -Force
+          $loader = Join-Path $root "bin\Release\net8.0-windows\win-x64\WebView2Loader.dll"
+          if (-not (Test-Path $loader)) {
+            $loader = Join-Path $root "bin\Release\net8.0-windows\win-x64\runtimes\win-x64\native\WebView2Loader.dll"
+          }
+          Copy-Item $loader $publish -Force
+
       - name: Create zip
         shell: pwsh
         run: Compress-Archive -Path ${{github.workspace}}\src\ComputerLock\bin\Release\net8.0-windows\win-x64\publish\* -DestinationPath ${{github.workspace}}\src\ComputerLock\bin\Release\ClockLockScreen_${{ steps.tagName.outputs.tag }}_win_x64.zip

@@ -455,3 +455,834 @@ body,
 .mud-theme-dark .cost-warning-icon {
     color: #FFC83D;
 }
+
+/* ============================================================
+   界面：按 FlClash（prism_ui）的规则重做
+   - 页面/卡片/块 用 tonal 表面色阶（surfaces.md），卡片不套玻璃
+   - 液态玻璃只作用在浮动元素：底栏、弹窗、开关按下的拇指、分段控件的滑块
+   - 参数取自 prism_ui/lib/liquid_glass.dart 的 LiquidGlassStyle.pill / lens
+   ============================================================ */
+html, body, #app {
+    height: 100%;
+    background: transparent !important;
+}
+
+.app-root {
+    --accent: var(--accent-light, #0078D4);
+    --page: #EEF0F4;
+    --card: #FBFBFE;
+    --block: #E9ECF1;
+    --inset: #E1E4EA;
+    --text-1: #1A1C1E;
+    --text-2: #5D6167;
+    --hairline: rgba(0, 0, 0, 0.08);
+    --divider: rgba(0, 0, 0, 0.06);
+    /* LiquidGlassStyle.pill 浅色：tint 0x93F4F4F4、saturation 2.1、hazeBlur 15.6 */
+    --glass-tint: rgba(244, 244, 244, 0.58);
+    --glass-edge-light: rgba(255, 255, 255, 0.88);
+    --glass-edge-dark: rgba(0, 0, 0, 0.10);
+    /* LiquidGlassStyle.lens 浅色：tint 透明、rim 0.6、rimWidth 1.1、hairline 0.42 */
+    --lens-rim: rgba(255, 255, 255, 0.86);
+    --lens-shadow: rgba(0, 0, 0, 0.16);
+    --switch-track: #E2E4EA;
+    --switch-thumb: #75787F;
+    --seg-track: #E1E4EA;
+    height: 100%;
+    position: relative;
+    color: var(--text-1);
+    font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+
+    .app-root.dark-mode {
+        --accent: var(--accent-dark, #4CC2FF);
+        --page: #0F1115;
+        --card: #1A1D23;
+        --block: #24272F;
+        --inset: #2E323B;
+        --text-1: #E8EAED;
+        --text-2: #A2A6AE;
+        --hairline: rgba(255, 255, 255, 0.08);
+        --divider: rgba(255, 255, 255, 0.06);
+        /* LiquidGlassStyle.pill 深色：darkGlassTint alpha 0.48、saturation 1.925、hazeBlur 15.6 */
+        --glass-tint: rgba(44, 47, 55, 0.50);
+        --glass-edge-light: rgba(255, 255, 255, 0.22);
+        --glass-edge-dark: rgba(0, 0, 0, 0.35);
+        /* LiquidGlassStyle.lens 深色：rim 0.3、brightness 1.33 */
+        --lens-rim: rgba(255, 255, 255, 0.32);
+        --lens-shadow: rgba(0, 0, 0, 0.45);
+        --switch-track: #33363E;
+        --switch-thumb: #8D9198;
+        --seg-track: #2A2E36;
+    }
+
+    .app-root.pure-black.dark-mode {
+        --page: #000000;
+        --card: #101114;
+        --block: #17191E;
+        --inset: #202329;
+        --seg-track: #1B1E24;
+    }
+
+.app-frame {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--page);
+}
+
+/* ---------------- 标题栏 ---------------- */
+.app-titlebar {
+    flex: none;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 6px 0 16px;
+    position: relative;
+    z-index: 30;
+}
+
+.app-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.brand-logo {
+    width: 20px !important;
+    height: 20px !important;
+    object-fit: contain;
+}
+
+/* 线稿 Logo 跟随主题：浅色主题 = 白盘深线（icon-light.png），深色主题 = 透明盘白线（icon-dark.png） */
+.logo-show-dark {
+    display: none;
+}
+
+.dark-mode .logo-show-light {
+    display: none !important;
+}
+
+.dark-mode .logo-show-dark {
+    display: inline-block !important;
+}
+
+/* 关于页 Logo：直接显示图标本体，不再套灰色圆形底 */
+.about-logo {
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.about-logo img {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+    border-radius: 0;
+    background: transparent;
+}
+
+.brand-name {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--text-1);
+}
+
+.titlebar-actions {
+    display: flex;
+    align-items: center;
+}
+
+.titlebar-btn.mud-icon-button {
+    border-radius: 10px !important;
+    width: 34px;
+    height: 30px;
+    min-width: 34px;
+    padding: 0 !important;
+    color: var(--text-2) !important;
+}
+
+    .titlebar-btn.mud-icon-button:hover {
+        background-color: color-mix(in srgb, var(--text-1) 8%, transparent) !important;
+        color: var(--text-1) !important;
+    }
+
+.close-btn.mud-icon-button:hover {
+    background-color: #e5484d !important;
+    color: #ffffff !important;
+}
+
+.dark-mode .titlebar-btn.mud-icon-button {
+    color: var(--text-2) !important;
+}
+
+    .dark-mode .titlebar-btn.mud-icon-button:hover {
+        background-color: rgba(255, 255, 255, 0.10) !important;
+        color: var(--text-1) !important;
+    }
+
+.dark-mode .close-btn.mud-icon-button:hover {
+    background-color: #e5484d !important;
+    color: #ffffff !important;
+}
+
+/* ---------------- 主体与导航 ---------------- */
+.app-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 14px;
+    padding: 0 14px;
+}
+
+.nav-sidebar .app-body {
+    padding-bottom: 14px;
+}
+
+.app-sidebar {
+    width: 216px;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 10px;
+    border-radius: 22px;
+    background: var(--card);
+    overflow-y: auto;
+}
+
+.sidebar-caption {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text-2);
+    opacity: 0.7;
+    padding: 2px 12px 8px;
+}
+
+.app-main {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: 2px 2px 18px;
+}
+
+.nav-floating .app-main {
+    padding-bottom: 108px;
+}
+
+.app-content {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 6px 4px 16px;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    color: var(--text-2);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+    .nav-item:hover {
+        background-color: color-mix(in srgb, var(--text-1) 6%, transparent);
+        color: var(--text-1);
+    }
+
+    .nav-item.nav-active {
+        color: var(--accent);
+        background-color: color-mix(in srgb, var(--accent) 13%, transparent);
+        font-weight: 600;
+    }
+
+    .nav-item .mud-icon-root {
+        font-size: 19px;
+        width: 19px;
+        height: 19px;
+    }
+
+/* ---------------- 悬浮底栏（LiquidGlassStyle.pill 玻璃底座 + lens 滑块） ---------------- */
+.app-dock {
+    --dock-item-w: 84px;
+    --dock-sx: 1;
+    --dock-sy: 1;
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    transform: translateX(-50%) scale(var(--dock-sx), var(--dock-sy));
+    transform-origin: 50% 60%;
+    display: flex;
+    align-items: stretch;
+    padding: 6px;
+    border-radius: 999px;
+    z-index: 40;
+    max-width: calc(100% - 28px);
+    touch-action: none;
+    overflow: visible;
+    will-change: transform;
+    /* 首帧 / 截图纹理还没到位时的回退外观，WebGL 玻璃接管后（.dock-gl-ready）撤掉 */
+    background: var(--glass-tint);
+    box-shadow:
+        0 0 0 0.5px var(--glass-edge-dark),
+        0 10px 26px rgba(0, 0, 0, 0.18);
+}
+
+.app-dock.dock-gl-ready {
+    background: transparent;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+}
+
+/* 关闭液态玻璃：不用 WebGL 画布，退回实色底座 */
+.glass-none .app-dock,
+.glass-none .app-dock.dock-gl-ready {
+    background: var(--card);
+    box-shadow: 0 0 0 0.5px var(--hairline), 0 8px 20px rgba(0, 0, 0, 0.10);
+}
+
+/* WebGL2 液态玻璃画布：body 下的 fixed 层，盖在页面内容之上、底栏文字之下（z-index 40 的 .app-dock 之下） */
+.dock-gl-canvas {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 39;
+    pointer-events: none;
+    display: none;
+}
+
+/* 向宿主要整页截图的那一下：底栏和画布从渲染树里彻底拿掉（display:none，不只是 visibility），
+   抓到的才是底栏背后的真实画面；这段时间盖着的是宿主侧的冻结快照，用户看不到这一步 */
+.dock-capturing .app-dock,
+.dock-capturing .dock-gl-canvas {
+    display: none !important;
+}
+
+    .app-dock .nav-item {
+        width: var(--dock-item-w);
+        flex: 0 0 var(--dock-item-w);
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+        padding: 8px 4px;
+        border-radius: 999px;
+        font-size: 11px;
+        position: relative;
+        z-index: 2;
+        background-color: transparent !important;
+        transform: scale(var(--item-scale, 1));
+        transform-origin: 50% 50%;
+        will-change: transform;
+    }
+
+        .app-dock .nav-item:hover {
+            background-color: transparent !important;
+            color: var(--text-1);
+        }
+
+        .app-dock .nav-item.nav-active {
+            background-color: transparent !important;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+/* ============================================================
+   液态玻璃折射：照 prism_ui/shaders/liquid_glass.frag 的公式
+   - 折射不是画的彩边：app.js 按 shader 的 roundedBoxDistance / normal、
+     smoothstep 公式生成位移图，交给 SVG feDisplacementMap + backdrop-filter
+     去真正采样背后的画面（shift 与色散的 ±part 分别写进 R/G/B 位移图）
+   - 镜片参数取 LiquidGlassStyle.lens：refraction -4.3、bevel 5.5、
+     dispersion 6.5、rim 0.6/0.3、rimWidth 1.1、hairline 0.42、brightness 1/1.33
+   - 静息时镜片只是托底胶囊（_Lens 的 platter），弹起/拖动时才变成玻璃镜片
+   ============================================================ */
+.dock-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 94px;
+    height: 56px;
+    border-radius: 999px;
+    z-index: 1;
+    pointer-events: none;
+    will-change: transform, width, height;
+    background-color: rgba(255, 255, 255, 0.88);
+    box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.07),
+        0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: background-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.dark-mode .dock-indicator {
+    background-color: rgba(58, 62, 72, 0.92);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.40);
+}
+
+/* 弹起的镜片：托底色淡出，镜片本体（折射/色散/边缘高光）由 WebGL2 着色器画在画布上，
+   这里只留一层外投影 */
+.app-dock.lens-lifted .dock-indicator {
+    background-color: transparent;
+    box-shadow:
+        0 2px 5px rgba(0, 0, 0, 0.10),
+        0 10px 24px rgba(0, 0, 0, 0.22);
+}
+
+.dark-mode .app-dock.lens-lifted .dock-indicator {
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.50);
+}
+
+/* 关闭液态玻璃：没有着色器可画，镜片退回实心托底 */
+.glass-none .app-dock.lens-lifted .dock-indicator {
+    background-color: rgba(255, 255, 255, 0.92);
+}
+
+.dark-mode.glass-none .app-dock.lens-lifted .dock-indicator {
+    background-color: rgba(70, 74, 84, 0.94);
+}
+
+/* 开关拇指 / 分段滑块的边缘高光（底栏镜片的高光已由 WebGL 着色器画，不再需要 ::before）；
+   只在上下边沿出现一条细亮线，往左右两端淡出；静息不显示，按下/拖动时出现 */
+.win-switch-knob::before,
+.segmented-indicator::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0, rgba(255, 255, 255, 0.55) 1.1px, rgba(255, 255, 255, 0) 3px),
+        linear-gradient(0deg, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0.32) 1.1px, rgba(255, 255, 255, 0) 2.8px);
+    -webkit-mask: linear-gradient(90deg, transparent 0%, #000 26%, #000 74%, transparent 100%);
+    mask: linear-gradient(90deg, transparent 0%, #000 26%, #000 74%, transparent 100%);
+}
+
+.win-switch:active .win-switch-knob::before,
+.win-switch.dragging .win-switch-knob::before,
+.segmented.dragging .segmented-indicator::before {
+    opacity: 1;
+}
+
+.glass-none .win-switch-knob::before,
+.glass-none .segmented-indicator::before {
+    opacity: 0 !important;
+}
+
+/* ---------------- 液态玻璃三档 ---------------- */
+/* 底栏底座与镜片的玻璃不再用 CSS：由 dock-glass.js 的 WebGL2 画布按
+   prism_ui/shaders/liquid_glass.frag 绘制（底座 pill + 抬起时的 lens）。
+   开关/分段控件的镜片用浏览器支持的普通 CSS 毛玻璃（下面） */
+
+/* 弹窗 / 菜单：LiquidGlassStyle.regular（浅 tint 0x8AFDFDFD、sat 2.08；深 sat 2.84） */
+.glass-standard .mud-dialog,
+.glass-ultra .mud-dialog,
+.glass-standard .mud-popover,
+.glass-ultra .mud-popover {
+    background: color-mix(in srgb, var(--card) 70%, transparent) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(208%) contrast(1.03);
+    backdrop-filter: blur(18px) saturate(208%) contrast(1.03);
+    box-shadow:
+        0 0 0 0.5px var(--glass-edge-dark),
+        inset 0 1px 0 var(--glass-edge-light),
+        0 18px 44px rgba(0, 0, 0, 0.24) !important;
+}
+
+.dark-mode.glass-standard .mud-dialog,
+.dark-mode.glass-ultra .mud-dialog,
+.dark-mode.glass-standard .mud-popover,
+.dark-mode.glass-ultra .mud-popover {
+    -webkit-backdrop-filter: blur(18px) saturate(250%) brightness(1.06);
+    backdrop-filter: blur(18px) saturate(250%) brightness(1.06);
+}
+
+.glass-none .mud-dialog,
+.glass-none .mud-popover {
+    background: var(--card) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22) !important;
+}
+
+.mud-dialog {
+    border-radius: 22px !important;
+}
+
+/* ---------------- 卡片与文字（tonal 表面色阶，不是玻璃） ---------------- */
+.app-content > .mud-paper {
+    background: var(--card) !important;
+    border: none !important;
+    border-radius: 22px !important;
+    padding: 20px 22px !important;
+    margin-bottom: 14px !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* 卡片里的嵌套 MudPaper（如 HotkeyInput 外壳）保持透明 */
+.app-content .mud-paper .mud-paper {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+}
+
+.app-content > .mud-typography-h6 {
+    font-size: 24px !important;
+    font-weight: 650 !important;
+    letter-spacing: -0.01em;
+    color: var(--text-1) !important;
+    margin-bottom: 16px !important;
+}
+
+.group-title {
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0 !important;
+    color: var(--text-2) !important;
+    opacity: 1;
+    margin-bottom: 14px !important;
+}
+
+/* ---------------- 开关：prism_ui/lib/switch.dart ---------------- */
+.win-switch {
+    --sw-w: 52px;
+    --sw-h: 32px;
+    --thumb: 24px;
+    --pad: 4px;
+    --center: calc(var(--pad) + var(--thumb) / 2);
+    /* 槽的开启进度 0..1：不拖动时由开关状态决定，拖动时由 JS 实时写入（整个槽慢慢变蓝） */
+    --sw-on: 0;
+    position: relative;
+    flex: none;
+    display: inline-block;
+    width: var(--sw-w);
+    height: var(--sw-h);
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--accent) calc(var(--sw-on) * 100%), var(--switch-track)) !important;
+    cursor: pointer;
+    touch-action: none;
+    transition: background-color 0.3s ease;
+    box-shadow: none !important;
+}
+
+    .win-switch:hover {
+        background-color: color-mix(in srgb, var(--accent) calc(var(--sw-on) * 100%), var(--switch-track)) !important;
+    }
+
+    .win-switch.win-switch-on,
+    .win-switch.win-switch-on:hover {
+        --center: calc(var(--sw-w) - var(--pad) - var(--thumb) / 2);
+        --sw-on: 1;
+    }
+
+    .win-switch.dragging {
+        transition: none;
+    }
+
+    .win-switch .win-switch-knob {
+        position: absolute;
+        top: 50%;
+        left: calc(var(--center) - var(--thumb) / 2);
+        width: var(--thumb);
+        height: var(--thumb);
+        border-radius: 999px;
+        background-color: var(--switch-thumb);
+        transform: translateY(-50%);
+        box-shadow: none;
+        transition:
+            left 0.34s cubic-bezier(0.3, 1.5, 0.55, 1),
+            width 0.22s ease,
+            height 0.22s ease,
+            background-color 0.3s ease,
+            box-shadow 0.25s ease;
+    }
+
+    /* 拖动中拇指没有 left 过渡，直接跟手 */
+    .win-switch.dragging .win-switch-knob {
+        transition:
+            width 0.16s ease,
+            height 0.16s ease,
+            background 0.18s ease,
+            box-shadow 0.2s ease;
+    }
+
+    /* 镜片拇指：静息是实心圆点；按住/拖动时托底色淡出、变成通透镜片（LensGlass） */
+    .win-switch.win-switch-on .win-switch-knob {
+        background-color: #ffffff;
+    }
+
+    /* 按住或拖动：拇指胀大（held 40×36）并离开轨道 */
+    .win-switch:active .win-switch-knob,
+    .win-switch.dragging .win-switch-knob {
+        width: 40px;
+        height: 36px;
+        left: calc(var(--drag-x, var(--center)) - 20px);
+        background-color: #ffffff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+        transition:
+            left 0.06s linear,
+            width 0.16s ease,
+            height 0.16s ease,
+            background-color 0.18s ease,
+            box-shadow 0.2s ease;
+    }
+
+/* 开液态玻璃时：按下的拇指变成毛玻璃（WebView2 不支持 SVG 滤镜做 backdrop-filter，
+   这里用浏览器原生支持的 blur + saturate，等真有折射需求再走 WebGL 画布） */
+.glass-ultra .win-switch:active .win-switch-knob,
+.glass-ultra .win-switch.dragging .win-switch-knob,
+.glass-standard .win-switch:active .win-switch-knob,
+.glass-standard .win-switch.dragging .win-switch-knob {
+    background-color: rgba(255, 255, 255, 0.04);
+    -webkit-backdrop-filter: blur(2px) saturate(160%);
+    backdrop-filter: blur(2px) saturate(160%);
+    box-shadow:
+        inset 0 0 0 0.7px rgba(0, 0, 0, 0.14),
+        0 2px 4px rgba(0, 0, 0, 0.14),
+        0 4px 10px rgba(0, 0, 0, 0.24);
+}
+
+.dark-mode.glass-ultra .win-switch:active .win-switch-knob,
+.dark-mode.glass-ultra .win-switch.dragging .win-switch-knob,
+.dark-mode.glass-standard .win-switch:active .win-switch-knob,
+.dark-mode.glass-standard .win-switch.dragging .win-switch-knob {
+    -webkit-backdrop-filter: blur(2px) saturate(160%) brightness(1.33);
+    backdrop-filter: blur(2px) saturate(160%) brightness(1.33);
+    box-shadow:
+        inset 0 0 0 0.7px rgba(0, 0, 0, 0.18),
+        0 3px 8px rgba(0, 0, 0, 0.42);
+}
+
+.win-switch-label {
+    font-size: 0.9rem;
+    line-height: 1.25;
+    color: var(--text-1);
+}
+
+/* ---------------- 分段控件：prism_ui/lib/segmented_control.dart ---------------- */
+.segmented {
+    --seg-count: 2;
+    --seg-index: 0;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--seg-count), 1fr);
+    width: 100%;
+    max-width: 420px;
+    padding: 4px;
+    margin-bottom: 14px;
+    border-radius: 999px;
+    background: var(--seg-track);
+    border: none;
+    box-shadow: none;
+    touch-action: none;
+    user-select: none;
+}
+
+.segmented-indicator {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / var(--seg-count));
+    height: calc(100% - 8px);
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow:
+        0 3px 8px color-mix(in srgb, var(--accent) 26%, transparent),
+        0 1px 2px rgba(0, 0, 0, 0.10);
+    transform: translateX(calc(var(--seg-index) * 100%));
+    transition: transform 0.46s cubic-bezier(0.3, 1.32, 0.5, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    pointer-events: none;
+    will-change: transform;
+}
+
+.segment {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-2);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.22s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+    .segment:hover {
+        color: var(--text-1);
+    }
+
+    .segment.active,
+    .segment.active:hover {
+        color: #ffffff;
+    }
+
+.dark-mode .segment.active,
+.dark-mode .segment.active:hover {
+    color: #0E1116;
+}
+
+    .segment .mud-icon-root {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+    }
+
+/* 拖动分段控件时滑块“抬起来”变成毛玻璃（托底色淡出、字色回落到正文色） */
+.glass-ultra .segmented.dragging .segmented-indicator,
+.glass-standard .segmented.dragging .segmented-indicator {
+    background: transparent;
+    -webkit-backdrop-filter: blur(2px) saturate(160%);
+    backdrop-filter: blur(2px) saturate(160%);
+    box-shadow:
+        inset 0 0 0 0.7px rgba(0, 0, 0, 0.14),
+        0 3px 10px rgba(0, 0, 0, 0.22);
+}
+
+.dark-mode.glass-ultra .segmented.dragging .segmented-indicator,
+.dark-mode.glass-standard .segmented.dragging .segmented-indicator {
+    box-shadow:
+        inset 0 0 0 0.7px rgba(0, 0, 0, 0.18),
+        0 3px 10px rgba(0, 0, 0, 0.40);
+}
+
+.segmented.dragging .segment.active {
+    color: var(--text-1);
+}
+
+/* ---------------- 主题色联动 ---------------- */
+.num-input:focus {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.preset-active {
+    border-color: var(--accent) !important;
+}
+
+.color-swatch-active {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent) !important;
+}
+
+/* 主色选择器 */
+.accent-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.accent-dot {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.12);
+    transition: transform 0.15s ease;
+}
+
+    .accent-dot:hover {
+        transform: scale(1.12);
+    }
+
+    .accent-dot.active {
+        outline: 2px solid var(--text-1);
+        outline-offset: 2px;
+    }
+
+.accent-custom {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px 4px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--hairline);
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-2);
+    background: color-mix(in srgb, var(--text-1) 5%, transparent);
+}
+
+    .accent-custom input[type="color"] {
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+    }
+
+/* 旧外壳样式兜底 */
+.mud-layout,
+.mud-appbar,
+.mud-drawer {
+    background: transparent !important;
+}
+
+/* 导航项禁止原生拖拽（防止拖出 a[href] 的幽灵链接） */
+.app-dock,
+.app-dock .nav-item,
+.app-sidebar .nav-item,
+.segmented,
+.win-switch {
+    -webkit-user-drag: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+    .app-dock .nav-item:active,
+    .app-sidebar .nav-item:active {
+        cursor: default;
+    }
+
+.app-dock.dragging,
+.segmented.dragging {
+    cursor: grabbing;
+}
+
+/* 卡片标题左侧图标 */
+.group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+    .group-head .group-title {
+        margin-bottom: 0 !important;
+    }
+
+    .group-head .group-icon {
+        flex: none;
+        font-size: 19px !important;
+        width: 19px;
+        height: 19px;
+        color: var(--accent);
+        opacity: 0.95;
+    }

@@ -1,0 +1,40 @@
+@inject IStringLocalizer<Lang> Lang
+
+<MudDialog DefaultFocus="DefaultFocus.FirstChild">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(Lang["PresetNameTitle"])</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTextField T="string"
+                      @bind-Value="_name"
+                      Label="@(Lang["PresetNameLabel"])"
+                      Variant="Variant.Outlined"
+                      Immediate="true"
+                      MaxLength="24" />
+        <MudText Typo="Typo.caption" Class="input-tip mt-2">@(Lang["PresetNameHint"])</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@(Lang["Cancel"])</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit">@(Lang["Save"])</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    /// <summary>输入框里的默认名字</summary>
+    [Parameter]
+    public string DefaultName { get; set; } = "";
+
+    private string _name = "";
+
+    protected override void OnInitialized()
+    {
+        _name = DefaultName;
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(_name?.Trim() ?? ""));
+}

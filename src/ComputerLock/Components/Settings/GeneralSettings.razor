@@ -4,7 +4,10 @@
 
 <!-- 启动与窗口行为 -->
 <MudPaper Class="pa-4 mb-4" Elevation="5">
+    <div class="group-head">
+    <MudIcon Icon="@Icons.Material.Rounded.RocketLaunch" Size="Size.Small" Class="group-icon" />
     <MudText Class="group-title">@(Lang["General_Group_Startup"])</MudText>
+</div>
     <MudStack Spacing="4">
         <WinSwitch Value="@(_isAutostart)"
            ValueChanged="@((bool v) => { _isAutostart = v; AutostartChange(v); })"
@@ -35,9 +38,81 @@
     </MudStack>
 </MudPaper>
 
+<!-- 主题 -->
+<MudPaper Class="pa-4 mb-4" Elevation="0">
+    <div class="group-head">
+    <MudIcon Icon="@Icons.Material.Rounded.Palette" Size="Size.Small" Class="group-icon" />
+    <MudText Class="group-title">@(Lang["Appearance_Group_Theme"])</MudText>
+</div>
+    <MudStack Spacing="5">
+        <div>
+            <MudText Typo="Typo.subtitle2" Class="input-title">@(Lang["ThemeMode"])</MudText>
+            <div class="segmented" style="--seg-count:3; --seg-index:@((int)AppSettings.AppTheme);">
+                <span class="segmented-indicator"></span>
+                <div class="segment @(AppSettings.AppTheme == ThemeEnum.System ? "active" : "")"
+                     @onclick="() => ThemeChanged(ThemeEnum.System)">@(Lang["SystemTheme"])</div>
+                <div class="segment @(AppSettings.AppTheme == ThemeEnum.Light ? "active" : "")"
+                     @onclick="() => ThemeChanged(ThemeEnum.Light)">@(Lang["LightTheme"])</div>
+                <div class="segment @(AppSettings.AppTheme == ThemeEnum.Dark ? "active" : "")"
+                     @onclick="() => ThemeChanged(ThemeEnum.Dark)">@(Lang["DarkTheme"])</div>
+            </div>
+        </div>
+
+        <div>
+            <MudText Typo="Typo.subtitle2" Class="input-title">@(Lang["AccentColor"])</MudText>
+            <div class="accent-row">
+                @foreach (var color in AccentColors)
+                {
+                    var hex = color;
+                    <button type="button"
+                            class="accent-dot @(string.Equals(AppSettings.AccentColor, hex, StringComparison.OrdinalIgnoreCase) ? "active" : "")"
+                            style="@($"background:{hex};")"
+                            title="@hex"
+                            @onclick="() => AccentChanged(hex)"></button>
+                }
+                <label class="accent-custom" title="@(Lang["AccentCustom"])">
+                    <input type="color"
+                           value="@AppSettings.AccentColor"
+                           @onchange="AccentCustomChanged" />
+                    <span>@(Lang["AccentCustom"])</span>
+                </label>
+            </div>
+        </div>
+
+        <div>
+            <WinSwitch Value="@AppSettings.PureBlack"
+                       ValueChanged="@((bool v) => { AppSettings.PureBlack = v; SaveAndNotify(); })"
+                       Label="@(Lang["PureBlack"])" />
+        </div>
+    </MudStack>
+</MudPaper>
+
+<MudPaper Class="pa-4 mb-4" Elevation="0">
+    <div class="group-head">
+    <MudIcon Icon="@Icons.Material.Rounded.Navigation" Size="Size.Small" Class="group-icon" />
+    <MudText Class="group-title">@(Lang["Appearance_Group_Navigation"])</MudText>
+</div>
+    <MudStack Spacing="4">
+        <div>
+            <MudText Typo="Typo.subtitle2" Class="input-title">@(Lang["NavStyle"])</MudText>
+            <div class="segmented" style="--seg-count:2; --seg-index:@((int)AppSettings.NavigationBarStyle);">
+                <span class="segmented-indicator"></span>
+                <div class="segment @(AppSettings.NavigationBarStyle == NavigationBarStyle.Floating ? "active" : "")"
+                     @onclick="() => NavStyleChanged(NavigationBarStyle.Floating)">@(Lang["NavStyleFloating"])</div>
+                <div class="segment @(AppSettings.NavigationBarStyle == NavigationBarStyle.Sidebar ? "active" : "")"
+                     @onclick="() => NavStyleChanged(NavigationBarStyle.Sidebar)">@(Lang["NavStyleSidebar"])</div>
+            </div>
+            <MudText Typo="Typo.caption" Class="input-tip">@(Lang["NavStyleRemark"])</MudText>
+        </div>
+    </MudStack>
+</MudPaper>
+
 <!-- 渲染与外观 -->
 <MudPaper Class="pa-4 mb-4" Elevation="5">
+    <div class="group-head">
+    <MudIcon Icon="@Icons.Material.Rounded.Brush" Size="Size.Small" Class="group-icon" />
     <MudText Class="group-title">@(Lang["General_Group_Appearance"])</MudText>
+</div>
     <MudStack Spacing="4">
         <div>
             <WinSwitch Value="@(AppSettings.IsEnableSoftwareRendering)"
@@ -49,21 +124,6 @@
             </MudText>
         </div>
 
-        <div>
-            <MudText Typo="Typo.subtitle2" Class="input-title">@(Lang["Appearance"])</MudText>
-            <MudSelect T="ThemeEnum"
-                       Dense="true"
-                       Label=""
-                       Variant="Variant.Outlined"
-                       Value="@(AppSettings.AppTheme)"
-                       ValueChanged="ThemeChanged"
-                       Margin="Margin.Dense"
-                       Style="width:210px; max-width:210px;">
-                <MudSelectItem Value="@(ThemeEnum.System)">@($"🌓 {Lang["SystemTheme"]}")</MudSelectItem>
-                <MudSelectItem Value="@(ThemeEnum.Light)">@($"☀️ {Lang["LightTheme"]}")</MudSelectItem>
-                <MudSelectItem Value="@(ThemeEnum.Dark)">@($"🌙 {Lang["DarkTheme"]}")</MudSelectItem>
-            </MudSelect>
-        </div>
         <div>
             <MudText Typo="Typo.subtitle2" Class="input-title">@("语言 / Language")</MudText>
             <MudSelect T="string"
@@ -83,7 +143,10 @@
 
 <!-- 日志管理 -->
 <MudPaper Class="pa-4 mb-4" Elevation="5">
+    <div class="group-head">
+    <MudIcon Icon="@Icons.Material.Rounded.Description" Size="Size.Small" Class="group-icon" />
     <MudText Class="group-title">@($"{Lang["General_Group_Logs"]} {_logFilesSize / 1024 / 1024:N2} MB")</MudText>
+</div>
     <MudStack Spacing="2">
         @if (!_logLoadingOk)
         {
@@ -113,7 +176,10 @@
 
 <!-- 高级 -->
 <MudPaper Class="pa-4" Elevation="5">
+    <div class="group-head">
+    <MudIcon Icon="@Icons.Material.Rounded.Settings" Size="Size.Small" Class="group-icon" />
     <MudText Class="group-title">@(Lang["General_Group_Advanced"])</MudText>
+</div>
     <MudButton Variant="Variant.Outlined"
                Color="Color.Error"
                StartIcon="@Icons.Material.Filled.Refresh"

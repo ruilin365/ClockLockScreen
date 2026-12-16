@@ -30,6 +30,7 @@ public partial class TitleBar
     {
         TitleBarService.Controller.Maximize();
         await SetMaximizerIconAsync();
+        await InvokeAsync(StateHasChanged);
     }
     private Task CloseAsync()
     {
