@@ -858,4 +858,7 @@
   <data name="DisableTaskManagerConfirmBody" xml:space="preserve">
     <value>开启后，锁定时会修改 Windows 注册表策略来屏蔽任务管理器，部分杀毒软件（安全软件）可能把它当作恶意改动拦截或报警。确定要开启吗？</value>
   </data>
+  <data name="LockPreviewTitle" xml:space="preserve">
+    <value>锁屏预览</value>
+  </data>
 </root>

@@ -145,7 +145,8 @@
        底栏玻璃镜片（移植自 prism_ui/lib/navigation_dock.dart）
        ============================================================ */
     var DOCK_OVERDRAG = 0.35;        // _overdrag：拖过两端时的橡皮筋上限（单位：项）
-    var DOCK_LENS_GROWTH = 8;        // _lensGrowth
+    var DOCK_LENS_LIFT_W = 19;       // 按下/拖动时镜片比单个按钮加宽的总量（左右各 9.5）
+    var DOCK_LENS_LIFT_H = 19;       // 按下/拖动时镜片超出底栏上下的总量（上下各 9.5）
     var DOCK_JELLY_ASPECT = 1.4;     // _jellyAspect
 
     var dockState = null;
@@ -163,12 +164,12 @@
             return;
         }
         var first = d.items[0];
-        d.itemW = first.offsetWidth || 84;
+        d.itemW = first.offsetWidth || 90;
         d.itemH = first.offsetHeight || 56;
         d.padLeft = first.offsetLeft;
         d.padTop = first.offsetTop;
-        d.dockW = d.box.offsetWidth || 348;
-        d.dockH = d.box.offsetHeight || 68;
+        d.dockW = d.box.offsetWidth || 370;
+        d.dockH = d.box.offsetHeight || 66;
     }
 
     function dockPosAt(d, clientX) {
@@ -189,17 +190,17 @@
     function dockLensRect(d) {
         var lift = clamp(d.lift.value, 0, 1);
         var stretch = d.jelly.value;
-        var growth = DOCK_LENS_GROWTH * 2 * lift;
-        var baseW = d.itemW + 10;
-        var w = (baseW + growth) * (1 + stretch);
-        var h = (d.itemH + growth) * (1 - stretch * DOCK_JELLY_ASPECT);
+        // 静息：镜片正好填满单个按钮格 → 左边 / 右边留空都等于上下留空（底栏 padding）
+        var baseW = d.itemW + DOCK_LENS_LIFT_W * lift;
+        var dockOverflow = Math.max(0, d.dockH - d.itemH) + DOCK_LENS_LIFT_H;
+        var baseH = d.itemH + dockOverflow * lift;
+        // 拖动时整体放大并弹到底栏外面（不再夹在底栏范围内），速度越快越拉宽压扁
+        var w = Math.max(8, baseW * (1 + stretch));
+        var h = Math.max(8, baseH * (1 - stretch * DOCK_JELLY_ASPECT));
         var center = (d.lensSpring.value + 0.5) * d.itemW;
-        return {
-            x: d.padLeft + center - w / 2,
-            y: d.padTop + (d.itemH - h) / 2,
-            w: Math.max(8, w),
-            h: Math.max(8, h)
-        };
+        var x = d.padLeft + center - w / 2;
+        var y = d.padTop + (d.itemH - h) / 2;
+        return { x: x, y: y, w: w, h: h };
     }
 
     function applyDockFrame(d) {
@@ -325,12 +326,12 @@
             pointerVx: 0,
             raf: 0,
             lastFrame: 0,
-            itemW: 84,
+            itemW: 90,
             itemH: 56,
-            padLeft: 6,
-            padTop: 6,
-            dockW: 348,
-            dockH: 68,
+            padLeft: 5,
+            padTop: 5,
+            dockW: 370,
+            dockH: 66,
             scaleX: 1,
             scaleY: 1
         };

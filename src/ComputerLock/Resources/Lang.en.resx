@@ -858,4 +858,7 @@
   <data name="DisableTaskManagerConfirmBody" xml:space="preserve">
     <value>When enabled, locking will change a Windows registry policy to block Task Manager. Some antivirus software may block or flag this change as malicious. Enable it anyway?</value>
   </data>
+  <data name="LockPreviewTitle" xml:space="preserve">
+    <value>Lock screen preview</value>
+  </data>
 </root>

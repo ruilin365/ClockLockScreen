@@ -1,0 +1,304 @@
+@using System
+@using System.Globalization
+@using Microsoft.AspNetCore.Components
+@using Microsoft.Win32
+@inject IStringLocalizer<Lang> Lang
+@inject AppSettings AppSettings
+@inject ThemeSwitchService ThemeSwitchService
+@implements IDisposable
+
+@{
+    var look = Look;
+    var clock = BuildClock(look);
+    var dark = IsDark;
+    var maskVisible = look.LockMaskEnabled && look.MaskFillMode != ClockBackgroundMode.None && look.LockMaskOpacity > 0;
+    var maskGradient = look.MaskFillMode == ClockBackgroundMode.Gradient;
+    var maskStyle = maskGradient
+        ? $"background: linear-gradient({F(look.MaskAngle + 90)}deg, {ColorOr(look.MaskColor1, "#000000")}, {ColorOr(look.MaskColor2, "#000000")});"
+        : $"background: {ColorOr(look.MaskColor1, "#000000")};";
+    var wallBlur = look.LockBlurEnabled ? Math.Clamp(look.LockBlurStrength, 0, 100) * 0.11 + 0.9 : 0;
+    var hasLayer = look.LockBlurEnabled || maskVisible || look.LockClockEnabled;
+    var breathGradient = $"linear-gradient(90deg, {ColorOr(look.BreathingColor1, "#2600FF")}, {ColorOr(look.BreathingColor2, "#FF0000")})";
+}
+
+<MudPaper Class="pa-4 mb-4" Elevation="5">
+    <div class="lp-head">
+        <div class="lp-head-left">
+            <MudIcon Icon="@Icons.Material.Rounded.Visibility" Size="Size.Small" Class="lp-head-icon" />
+            <span class="lp-title">@(Lang["LockPreviewTitle"])</span>
+        </div>
+        <span class="lp-preset-chip">@PresetName</span>
+    </div>
+
+    <div class="lp-stage">
+        <!-- 实时预览：相当于把锁屏画面缩小放进这个小框里（壁纸模糊 / 遮罩 / 翻页时钟 / 呼吸灯） -->
+        <div class="lp-screen" role="img" aria-label="@(Lang["LockPreviewTitle"])">
+            <!-- 桌面壁纸：按深浅色主题选系统默认壁纸；模糊开启时对壁纸层做高斯模糊 -->
+            <div class="lp-wall" style="@(look.LockBlurEnabled ? $"filter: blur({Px(wallBlur)});" : null)">
+                <img src="@(dark ? "images/wallpaper-dark.jpg" : "images/wallpaper-light.jpg")" alt="" draggable="false" />
+            </div>
+
+            <!-- 全屏遮罩 -->
+            @if (maskVisible)
+            {
+                <div class="lp-mask" style="@maskStyle opacity: @(F(Math.Clamp(look.LockMaskOpacity / 100.0, 0, 1)));"></div>
+            }
+
+            <!-- 翻页时钟：尺寸/位置照 WPF LockSurface.AdjustClockSize + FlipClock 的公式换算 -->
+            @if (clock != null)
+            {
+                <div class="lp-clock" style="opacity: @(F(Math.Clamp(look.ClockOpacity / 100.0, 0, 1)));">
+                    @foreach (var card in clock.Cards)
+                    {
+                        <div class="lp-card" style="@($"left: {Px(card.X)}; top: {Px(card.Y)}; width: {Px(card.W)}; height: {Px(card.H)}; border-radius: {Px(card.R)}; background: rgba(20, 20, 24, {F(Math.Clamp(look.ClockCardShade / 100.0, 0, 1))});")">
+                            <span class="lp-digit" style="@($"font-size: {Px(card.FontSize)}; font-family: {FontFamily(look.ClockFontId)};")">@card.Digit</span>
+                            @if (look.ClockSeamLine)
+                            {
+                                <span class="lp-seam" style="@($"height: {Px(card.Seam)};")"></span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- 顶部呼吸灯：整条贴住顶边（真实窗口里是通栏 4px，位于 y=0） -->
+            @if (look.LockStatusDisplay.HasFlag(LockStatusDisplay.BreathingTop))
+            {
+                <div class="lp-breathe" style="@($"height: {Px(4)}; background: {breathGradient};")"></div>
+            }
+            @if (look.LockStatusDisplay.HasFlag(LockStatusDisplay.DotTopLeft))
+            {
+                <div class="lp-dot" style="@($"left: {Px(2)}; top: {Px(2)}; width: {Px(10)}; height: {Px(10)}; background: {breathGradient};")"></div>
+            }
+            @if (look.LockStatusDisplay.HasFlag(LockStatusDisplay.DotTopRight))
+            {
+                <div class="lp-dot" style="@($"right: {Px(2)}; top: {Px(2)}; width: {Px(10)}; height: {Px(10)}; background: {breathGradient};")"></div>
+            }
+
+            <!-- 解锁提示（小胶囊占位） -->
+            @if (AppSettings.LockTips)
+            {
+                <div class="lp-tips" style="@($"width: {Px(80)}; height: {Px(6)}; bottom: {Px(28)}; border-radius: {Px(3)};")"></div>
+            }
+        </div>
+    </div>
+
+    <div class="lp-chips">
+        @if (look.LockBlurEnabled)
+        {
+            <span class="lp-chip">@(Lang["BlurEnabled"]) · @(Math.Round(look.LockBlurStrength))%</span>
+        }
+        @if (maskVisible)
+        {
+            <span class="lp-chip">@(Lang["MaskEnabled"]) · @(Math.Round(look.LockMaskOpacity))%</span>
+        }
+        @if (look.LockClockEnabled)
+        {
+            <span class="lp-chip">@(Lang["ClockEnabled"])</span>
+        }
+        @if (look.LockStatusDisplay != LockStatusDisplay.None)
+        {
+            <span class="lp-chip">@(Lang["LockStatusDisplay"]) · @StatusName(look.LockStatusDisplay)</span>
+        }
+        @if (!hasLayer)
+        {
+            <span class="lp-chip">@(Lang["PresetBuiltinTransparent"])</span>
+        }
+    </div>
+</MudPaper>
+
+@code {
+    // 预览框按 760×428（16:9）的设计坐标绘制，用容器查询单位 cqw 等比缩放：
+    // 1cqw = 预览框宽度的 1% = 7.6 个设计像素
+    private const double DesignW = 760.0;
+
+    private static string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string Px(double designPx) => F(designPx / DesignW * 100.0) + "cqw";
+
+    private static string ColorOr(string? hex, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(hex))
+        {
+            return fallback;
+        }
+        var s = hex.Trim();
+        return s.StartsWith('#') ? s : "#" + s;
+    }
+
+    private static string FontFamily(string? id)
+    {
+        return id switch
+        {
+            "bebas" => "'Bebas Neue', 'Segoe UI', 'Microsoft YaHei UI', Arial, sans-serif",
+            "oswald" => "'Oswald', 'Segoe UI', 'Microsoft YaHei UI', Arial, sans-serif",
+            "anton" => "'Anton', 'Segoe UI', 'Microsoft YaHei UI', Arial, sans-serif",
+            "orbitron" => "'Orbitron', 'Segoe UI', 'Microsoft YaHei UI', Arial, sans-serif",
+            "sharetech" => "'Share Tech Mono', Consolas, 'Segoe UI', monospace",
+            "barlow" => "'Barlow Condensed', 'Segoe UI', 'Microsoft YaHei UI', Arial, sans-serif",
+            "archivo" => "'Archivo Narrow', 'Segoe UI', 'Microsoft YaHei UI', Arial, sans-serif",
+            _ => "'Segoe UI', 'Microsoft YaHei UI', Arial, sans-serif"
+        };
+    }
+
+    /// <summary>
+    /// 跟随设置里的主题（跟随系统时读注册表），决定预览用浅色还是深色壁纸
+    /// </summary>
+    private bool IsDark
+    {
+        get
+        {
+            switch (AppSettings.AppTheme)
+            {
+                case ThemeEnum.Dark:
+                    return true;
+                case ThemeEnum.Light:
+                    return false;
+                default:
+                    try
+                    {
+                        using var key = Registry.CurrentUser.OpenSubKey(
+                            @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+                        return key?.GetValue("AppsUseLightTheme") is int value && value == 0;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+            }
+        }
+    }
+
+    private LockPreset? CurrentPreset => AppSettings.ResolveLockPreset(null);
+
+    private string PresetName
+    {
+        get
+        {
+            var preset = CurrentPreset;
+            return preset == null ? Lang["HotkeyGuideCustom"] : LockPresets.DisplayName(preset, Lang);
+        }
+    }
+
+    /// <summary>
+    /// 预览用的外观：首选是某个预设时用该预设的快照；
+    /// 「编辑中」/没有首选时直接读当前设置，拖动滑块时与页面实时一致。
+    /// </summary>
+    private LockAppearance Look
+    {
+        get
+        {
+            var preset = CurrentPreset;
+            if (preset == null || preset.Id == LockPresets.EditingId)
+            {
+                return AppSettings.CaptureAppearance();
+            }
+            return preset.Appearance;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        // 这个组件不接收参数，设置页里的改动不一定触发它重绘；
+        // 统一订阅变更通知，保证拖动滑块 / 切换主题时实时刷新
+        AppSettings.Changed += OnSettingsChanged;
+        ThemeSwitchService.OnThemeChanged += OnThemeChanged;
+    }
+
+    private void OnSettingsChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnThemeChanged(ThemeEnum theme)
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        AppSettings.Changed -= OnSettingsChanged;
+        ThemeSwitchService.OnThemeChanged -= OnThemeChanged;
+    }
+
+    private string StatusName(LockStatusDisplay v)
+    {
+        if (v.HasFlag(LockStatusDisplay.BreathingTop))
+        {
+            return Lang["LockStatusDisplayBreathingTop"];
+        }
+        if (v.HasFlag(LockStatusDisplay.DotTopLeft))
+        {
+            return Lang["LockStatusDisplayDotTopLeft"];
+        }
+        if (v.HasFlag(LockStatusDisplay.DotTopRight))
+        {
+            return Lang["LockStatusDisplayDotTopRight"];
+        }
+        return Lang["LockStatusDisplayNone"];
+    }
+
+    private sealed record ClockCardLayout(double X, double Y, double W, double H, double R, double FontSize, double Seam, string Digit);
+    private sealed record ClockLayout(List<ClockCardLayout> Cards);
+
+    /// <summary>
+    /// 与 WPF 版保持一致：
+    /// FlipCard 200×280、FlipClock 宽 = 牌数×200 + 间距；外层 Viewbox 宽度 =
+    /// min(屏宽 × (显示秒 ? 0.64 : 0.52), 屏高 × 0.78 × 宽高比) × 缩放(ClockScale/100)，
+    /// 垂直居中后再按 ClockOffsetY% 偏移；牌面圆角按 ClockCardRadius 原值缩放。
+    /// 预览画布 760×428 就是 16:9 屏幕，所有尺寸按它的比例换算。
+    /// </summary>
+    private static ClockLayout? BuildClock(LockAppearance look)
+    {
+        if (!look.LockClockEnabled || look.ClockOpacity <= 0)
+        {
+            return null;
+        }
+
+        const double W = 760;
+        const double H = 428;
+        const double baseCardW = 200;
+        const double baseCardH = 280;
+
+        var text = look.ClockShowSeconds ? "100836" : "1008";
+        var count = text.Length;
+        var showSeconds = look.ClockShowSeconds;
+
+        var cardGap = Math.Clamp(look.ClockCardGap, 0, 80);
+        var groupGap = Math.Clamp(look.ClockGroupGap, 0, 160);
+
+        var baseWidth = showSeconds
+            ? 6 * baseCardW + 3 * cardGap + 2 * groupGap
+            : 4 * baseCardW + 2 * cardGap + 1 * groupGap;
+        var ratio = baseWidth / baseCardH;
+
+        var scale = Math.Clamp(look.ClockScale, 50, 150) / 100.0;
+        var byWidth = W * (showSeconds ? 0.64 : 0.52);
+        var byHeight = H * 0.78 * ratio;
+        var hostW = Math.Min(byWidth, byHeight) * scale;
+        var k = hostW / baseWidth;
+
+        var cardW = baseCardW * k;
+        var cardH = baseCardH * k;
+        var gap = cardGap * k;
+        var group = groupGap * k;
+        var radius = Math.Clamp(look.ClockCardRadius, 0, 100) * k;
+
+        var offsetY = Math.Clamp(look.ClockOffsetY, -40, 40) / 100.0 * H;
+        var startX = (W - hostW) / 2.0;
+        var y = (H - cardH) / 2.0 + offsetY;
+
+        // 真实数字字形高度目标 172/280 ≈ 61.4% 牌高；按常见无衬线字体，字号≈牌高×0.877
+        var fontSize = cardH * 0.877;
+        var seam = 2 * k;
+
+        var cards = new List<ClockCardLayout>();
+        var x = startX;
+        for (var i = 0; i < count; i++)
+        {
+            cards.Add(new ClockCardLayout(x, y, cardW, cardH, radius, fontSize, seam, text[i].ToString()));
+            x += cardW + (i % 2 == 1 ? group : gap);
+        }
+        return new ClockLayout(cards);
+    }
+}

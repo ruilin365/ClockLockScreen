@@ -27,6 +27,7 @@ public partial class WindowMain : Window, IDisposable
     private static extern IntPtr SetWindowLongPtr(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
 
     private Window? _freezeWindow;
+    private System.Windows.Threading.DispatcherTimer? _freezeHideTimer;
     private System.Drawing.Bitmap? _freezeFull;
     private System.Drawing.Rectangle _freezeRectPx;
 
@@ -368,7 +369,9 @@ public partial class WindowMain : Window, IDisposable
             source.EndInit();
             source.Freeze();
 
-            ShowFreezeWindow(source, cx, cy, cw, ch);
+            // 不再弹冻结快照小窗口（会在屏幕底栏上方露出一块快照方框）：
+            // 这里只保留全页图 _freezeFull 供底栏是否隐藏干净的校验，网页侧直接隐藏底栏后截图
+            _ = source;
         }
         catch (Exception ex)
         {
@@ -393,8 +396,10 @@ public partial class WindowMain : Window, IDisposable
                     ResizeMode = System.Windows.ResizeMode.NoResize,
                     ShowInTaskbar = false,
                     ShowActivated = false,
-                    AllowsTransparency = false,
-                    Background = System.Windows.Media.Brushes.White,
+                    // 必须用透明分层窗口（WS_EX_LAYERED + 全透明背景）才保证彻底无边框/无标题栏：
+                    // 普通 WindowStyle.None 窗口在部分环境仍会被系统画出标题栏和关闭按钮
+                    AllowsTransparency = true,
+                    Background = System.Windows.Media.Brushes.Transparent,
                     Owner = this,
                     Focusable = false,
                     IsHitTestVisible = false,
@@ -426,6 +431,22 @@ public partial class WindowMain : Window, IDisposable
             {
                 _freezeWindow.Show();
             }
+            // 兜底：网页侧若因标签页不可见/消息丢失没能发回 dock-unfreeze，1.2 秒后自动收起，
+            // 绝不让这块快照小窗口滞留在屏幕上
+            if (_freezeHideTimer == null)
+            {
+                _freezeHideTimer = new System.Windows.Threading.DispatcherTimer
+                {
+                    Interval = TimeSpan.FromMilliseconds(1200)
+                };
+                _freezeHideTimer.Tick += (_, _) =>
+                {
+                    _freezeHideTimer?.Stop();
+                    HideDockFreeze();
+                };
+            }
+            _freezeHideTimer.Stop();
+            _freezeHideTimer.Start();
         }
         catch (Exception ex)
         {
@@ -437,6 +458,7 @@ public partial class WindowMain : Window, IDisposable
     {
         try
         {
+            _freezeHideTimer?.Stop();
             if (_freezeWindow != null && _freezeWindow.IsVisible)
             {
                 _freezeWindow.Hide();

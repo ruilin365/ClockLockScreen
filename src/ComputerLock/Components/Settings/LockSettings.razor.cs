@@ -126,6 +126,8 @@ public partial class LockSettings : IDisposable
         // 预览开着的时候，改一项就立刻反映到画面上
         LockPreview.Refresh(AppSettings);
         _lastPreviewRefresh = DateTime.UtcNow;
+        // 通知效果看板等独立组件刷新（它们不接收参数，不一定跟着本页重绘）
+        AppSettings.NotifyChanged();
     }
 
     /// <summary>
@@ -136,6 +138,7 @@ public partial class LockSettings : IDisposable
     private void SaveSettingsLive()
     {
         AppSettings.SaveEditingPreset();
+        AppSettings.NotifyChanged();
         var now = DateTime.UtcNow;
         if ((now - _lastPreviewRefresh).TotalMilliseconds >= 50)
         {
