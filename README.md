@@ -96,6 +96,10 @@ dotnet publish -c Release -r win-x64 --self-contained false -o ../../dist
 
 `fonts/` 下随附的 7 款字体均为 [SIL Open Font License 1.1](fonts/FONT-LICENSE.txt) 授权，可随程序自由分发（含商业用途）；不单独售卖字体本身。
 
+## 相关项目
+
+- **[h5-liquid-glass-ui](https://github.com/ruilin365/h5-liquid-glass-ui)**：设置界面底栏、滑块与开关用的液态玻璃效果（磨砂 + 边缘折射 + 轻微色散）已抽出来单独开源为纯前端 H5 模板，带实时参数调节面板，可直接拿去用到别的 H5 项目。
+
 ## 致谢
 
 本项目基于 [JiuLing-zhang/ComputerLock](https://github.com/JiuLing-zhang/ComputerLock) 二次开发，在其锁屏框架上重做了翻页时钟与设置界面。原作者版权声明依 MIT 协议保留。

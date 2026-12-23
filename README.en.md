@@ -95,6 +95,10 @@ Ship `ClockLockScreen.exe` together with `wwwroot/`, `fonts/` and `WebView2Loade
 
 The 7 fonts under `fonts/` are licensed under the [SIL Open Font License 1.1](fonts/FONT-LICENSE.txt) and may be redistributed with the program (commercial use included); the fonts themselves are not sold separately.
 
+## Related project
+
+- **[h5-liquid-glass-ui](https://github.com/ruilin365/h5-liquid-glass-ui)**: the liquid-glass effect used by the dock, slider thumb and switches in the settings UI (frosted blur + edge refraction + subtle dispersion) has been extracted and open-sourced as a standalone, pure-front-end H5 template with a live parameter panel — ready to drop into other web projects.
+
 ## Credits
 
 Built on top of [JiuLing-zhang/ComputerLock](https://github.com/JiuLing-zhang/ComputerLock), with the flip clock and settings UI rewritten. The original author's copyright notice is kept as required by the MIT license.
